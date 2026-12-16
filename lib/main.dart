@@ -1,0 +1,134 @@
+import 'dart:io';
+
+import 'package:audio_session/audio_session.dart';
+import 'package:flutter/material.dart';
+import 'package:just_audio_background/just_audio_background.dart';
+import 'package:just_audio_media_kit/just_audio_media_kit.dart';
+
+import 'services/library.dart';
+import 'services/settings.dart';
+import 'ui/glass.dart';
+import 'ui/now_playing.dart';
+import 'ui/screens.dart';
+import 'ui/settings_screen.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (Platform.isWindows || Platform.isLinux) {
+    JustAudioMediaKit.ensureInitialized();
+  } else {
+    // Notification + lock-screen controls and background playback.
+    await JustAudioBackground.init(
+      androidNotificationChannelId: 'app.vitrtone.playback',
+      androidNotificationChannelName: 'Playback',
+      androidNotificationOngoing: true,
+    );
+  }
+  final session = await AudioSession.instance;
+  await session.configure(const AudioSessionConfiguration.music());
+  await Settings.instance.load();
+  await Library.instance.load();
+  runApp(const VitrToneApp());
+}
+
+class VitrToneApp extends StatelessWidget {
+  const VitrToneApp({super.key});
+
+  ThemeData _theme(Brightness b) => ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF7C4DFF), brightness: b),
+        scaffoldBackgroundColor: Colors.transparent,
+        listTileTheme: const ListTileThemeData(shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(18)))),
+        dialogTheme: DialogThemeData(
+          backgroundColor: b == Brightness.dark ? const Color(0xE61A1A2E) : const Color(0xF2FFFFFF),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        ),
+        pageTransitionsTheme: const PageTransitionsTheme(builders: {
+          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+        }),
+      );
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Settings.instance,
+        builder: (_, _) => MaterialApp(
+          title: 'VitrTone',
+          debugShowCheckedModeBanner: false,
+          themeMode: Settings.instance.themeMode,
+          theme: _theme(Brightness.light),
+          darkTheme: _theme(Brightness.dark),
+          home: const HomeShell(),
+        ),
+      );
+}
+
+class HomeShell extends StatefulWidget {
+  const HomeShell({super.key});
+
+  @override
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> {
+  int _tab = 0;
+
+  static const _pages = [LibraryScreen(), SearchScreen(), PlaylistsScreen(), SettingsScreen()];
+
+  @override
+  Widget build(BuildContext context) {
+    final tabs = [
+      (Icons.library_music_rounded, t('library')),
+      (Icons.search_rounded, t('search')),
+      (Icons.queue_music_rounded, t('playlists')),
+      (Icons.settings_rounded, t('settings')),
+    ];
+    return Scaffold(
+      body: Stack(children: [
+        const GlassBackground(),
+        SafeArea(
+          bottom: false,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 300),
+            switchInCurve: Curves.easeOutCubic,
+            transitionBuilder: (child, a) => FadeTransition(
+              opacity: a,
+              child: SlideTransition(position: Tween(begin: const Offset(0, 0.02), end: Offset.zero).animate(a), child: child),
+            ),
+            child: KeyedSubtree(key: ValueKey(_tab), child: _pages[_tab]),
+          ),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: SafeArea(
+            top: false,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  const NowPlayingBar(),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                    child: Glass(
+                      radius: 28,
+                      child: NavigationBar(
+                        backgroundColor: Colors.transparent,
+                        elevation: 0,
+                        height: 68,
+                        selectedIndex: _tab,
+                        onDestinationSelected: (i) => setState(() => _tab = i),
+                        destinations: [for (final (icon, label) in tabs) NavigationDestination(icon: Icon(icon), label: label)],
+                      ),
+                    ),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+}

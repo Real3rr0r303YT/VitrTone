@@ -1,0 +1,33 @@
+name: vitrtone
+description: VitrTone - a cross-platform music player with a liquid glass interface.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.8.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  just_audio: ^0.10.6
+  just_audio_background: ^0.0.1-beta.17
+  just_audio_media_kit: ^2.1.0
+  media_kit_libs_windows_audio: ^1.0.9
+  audio_session: ^0.2.4
+  youtube_explode_dart: ^3.1.0
+  file_picker: ^13.6.3
+  path_provider: ^2.1.6
+  shared_preferences: ^2.5.6
+  audio_metadata_reader: ^1.8.1
+  url_launcher: ^6.3.3
+  http: ^1.7.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/i18n/

@@ -1,0 +1,107 @@
+# VitrTone
+
+[![Build](https://github.com/Real3rr0r303YT/VitrTone/actions/workflows/build.yml/badge.svg)](https://github.com/Real3rr0r303YT/VitrTone/actions/workflows/build.yml)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/3rr0r303YT)
+
+A cross-platform music player with a liquid glass interface: frosted translucent panels, rounded corners, a floating now-playing bar, light and dark themes and smooth animations. One Flutter codebase builds for **Windows**, **Android** and **iOS / iPadOS**.
+
+Made by **3rr0r303YT** on TikTok.
+
+## Features
+
+- **Offline library** – import MP3, FLAC, WAV, OGG and M4A files. They are copied into the app's own storage, so they keep working offline. Cover art and tags (title, artist, album, duration) are read automatically.
+- **Playlists & queue** – create playlists, add local or online songs, reorder and edit the queue.
+- **Playback** – shuffle, repeat (all / one), seek bar, background playback with notification and lock-screen controls (Android, iOS).
+- **Equalizer** – system equalizer with per-band gain sliders (Android).
+- **Online search & streaming** – search songs and stream their audio through public video-platform endpoints (regular audio streams only, no DRM circumvention). Results can be played right away or saved into your playlists.
+- **Playlist import** – import a public Spotify playlist by link, or an exported CSV/JSON file. Every song is searched and matched automatically and saved as a new VitrTone playlist.
+- **5 languages** – English, German, Turkish, Spanish and French, switchable in Settings.
+- **Themes** – system, light and dark.
+
+## Download & install
+
+Builds are created automatically by GitHub Actions. Get them from the [Releases](https://github.com/Real3rr0r303YT/VitrTone/releases) page (or from the artifacts of the latest workflow run).
+
+### Windows
+
+- **Installer:** run `VitrTone-<version>-windows-setup.exe` and follow the wizard. Windows SmartScreen may warn because the installer is not code-signed: click *More info → Run anyway*.
+- **Portable:** unzip `VitrTone-windows-portable.zip` anywhere and start `vitrtone.exe`.
+
+### Android
+
+1. Download `VitrTone-android.apk` on your phone.
+2. Allow *Install unknown apps* for your browser or file manager when asked.
+3. Open the APK and install it. Allow notifications so the playback controls can appear.
+
+`VitrTone-android.aab` is the App Bundle for store uploads.
+
+### iOS / iPadOS (unsigned IPA)
+
+`VitrTone-ios-unsigned.ipa` is unsigned and must be signed while sideloading:
+
+- **AltStore / SideStore:** open the app, go to *My Apps → +* and select the IPA. It is signed with your Apple ID (free accounts: renew every 7 days).
+- **TrollStore:** open the IPA with TrollStore and tap *Install*.
+
+Background audio is enabled (`UIBackgroundModes: audio` in `Info.plist`), so music keeps playing with the screen locked. Imported files can also be managed through the Files app.
+
+## Importing a playlist
+
+- **Link:** in *Playlists*, tap the import button and paste a link like `https://open.spotify.com/playlist/...`. The playlist must be public. Links import up to about 100 songs; for longer playlists use a file.
+- **CSV:** any CSV with a `Track Name` (or `Title`) column and an `Artist Name(s)` column, e.g. an export from [Exportify](https://exportify.app).
+- **JSON:** the `Playlist1.json` file from your Spotify account data download, or a plain list: `[{"title": "...", "artist": "..."}]`.
+
+## Build from source
+
+Requirements: [Flutter](https://docs.flutter.dev/get-started/install) (stable channel). Windows builds need Visual Studio with the *Desktop development with C++* workload; iOS builds need macOS with Xcode.
+
+```bash
+flutter pub get
+flutter test
+flutter run                                 # run on a connected device
+flutter build windows --release             # build/windows/x64/runner/Release/
+flutter build apk --release                 # build/app/outputs/flutter-apk/
+flutter build ios --release --no-codesign   # build/ios/iphoneos/Runner.app
+```
+
+To publish a release, push a tag such as `v1.0.0`: the workflow builds all platforms and attaches the files to a GitHub release.
+
+## Project structure
+
+```
+lib/
+  main.dart                    app start, themes, home shell with glass navigation
+  models.dart                  Track, Playlist, SongRef
+  services/
+    library.dart               offline library and playlists (JSON storage, file import, tags)
+    player.dart                audio player, queue, shuffle/repeat, equalizer
+    online.dart                online search and lazily resolved audio streams
+    playlist_import.dart       playlist link, CSV and JSON import parsers
+    settings.dart              theme, language and translations
+  ui/
+    glass.dart                 glass panel, animated background, cover art
+    now_playing.dart           floating now-playing bar, full player, queue
+    screens.dart               library, search, playlists, playlist detail
+    settings_screen.dart       settings, equalizer, about and support
+    track_tile.dart            song row and playlist picker
+assets/i18n/                   en, de, tr, es, fr translation files
+installer/vitrtone.iss         Windows installer (Inno Setup)
+.github/workflows/build.yml    CI: tests, Windows .exe/.zip, Android .apk/.aab, iOS .ipa, releases
+android/ ios/ windows/         platform projects
+test/                          unit tests
+```
+
+## Support
+
+If you like VitrTone, you can support its development:
+
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-3rr0r303YT-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/3rr0r303YT)
+
+Support link: [https://buymeacoffee.com/3rr0r303YT](https://buymeacoffee.com/3rr0r303YT). In the app, open **Settings → About → Support / Buy Me a Coffee**.
+
+## Disclaimer
+
+VitrTone is an independent project and is not affiliated with or endorsed by any music or video streaming service. All trademarks belong to their owners. Only stream content you are allowed to access, and respect the terms of the services you use.
+
+## Credits
+
+Made by 3rr0r303YT on TikTok.
