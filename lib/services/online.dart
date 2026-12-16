@@ -173,9 +173,30 @@ class Online {
     return out;
   }
 
-  /// YouTube clients tried in order. The TV/web clients need the embedded JS
-  /// solver; the Android ones work without it for many (not all) videos.
+  /// Apple Vision Pro client: YouTube serves its media without a PO token or
+  /// JS challenge, where the Android/iOS clients now get 403 on the stream.
+  /// Mirrors yt-dlp's VISIONOS client (upstream youtube_explode_dart PR #391).
+  static const _visionOs = YoutubeApiClient({
+    'context': {
+      'client': {
+        'clientName': 'VISIONOS',
+        'clientVersion': '1.02',
+        'deviceMake': 'Apple',
+        'deviceModel': 'RealityDevice17,1',
+        'osName': 'visionOS',
+        'osVersion': '26.5.23O471',
+        'userAgent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 '
+            '(KHTML, like Gecko) Version/26.0 Safari/605.1.15',
+        'hl': 'en',
+        'timeZone': 'UTC',
+        'utcOffsetMinutes': 0,
+      },
+    },
+  }, 'https://www.youtube.com/youtubei/v1/player?prettyPrint=false');
+
+  /// YouTube clients tried in order; the later ones are fallbacks.
   static const _clients = [
+    [_visionOs],
     [YoutubeApiClient.tv],
     [YoutubeApiClient.safari],
     [YoutubeApiClient.androidVr],

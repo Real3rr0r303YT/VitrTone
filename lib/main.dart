@@ -8,7 +8,9 @@ import 'package:just_audio_background/just_audio_background.dart';
 import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 
 import 'services/library.dart';
+import 'services/online.dart';
 import 'services/player.dart';
+import 'services/windows_media.dart';
 import 'services/settings.dart';
 import 'ui/glass.dart';
 import 'ui/now_playing.dart';
@@ -33,6 +35,10 @@ Future<void> main() async {
   await Settings.instance.load();
   await Library.instance.load();
   runApp(const VitrToneApp());
+  if (Platform.isWindows) {
+    // Headphone and media-key controls; playback works without them.
+    startWindowsMediaControls().catchError((Object e) => Online.log('Media controls failed: $e'));
+  }
 }
 
 class VitrToneApp extends StatelessWidget {
