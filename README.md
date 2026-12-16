@@ -33,6 +33,8 @@ Builds are created automatically by GitHub Actions. Get them from the [Releases]
 2. Allow *Install unknown apps* for your browser or file manager when asked.
 3. Open the APK and install it. Allow notifications so the playback controls can appear.
 
+From version 1.0.1 on, every APK is signed with the same release key, so new versions install as updates and keep your library. If you installed 1.0.0, uninstall it once before installing 1.0.1.
+
 
 ### iOS / iPadOS (unsigned IPA)
 

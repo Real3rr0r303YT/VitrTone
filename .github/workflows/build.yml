@@ -40,7 +40,16 @@ jobs:
           channel: ${{ env.FLUTTER_CHANNEL }}
           cache: true
       - run: flutter pub get
+      - name: Release signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          [ -n "$KEYSTORE_BASE64" ] || exit 0 # forks and PRs have no secrets: debug key
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.p12"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
       - run: flutter build apk --release
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       - name: Collect
         run: |
           mkdir dist
@@ -146,7 +155,7 @@ jobs:
           A=VitrTone.AppDir
           mkdir -p $A dist
           cp -r build/linux/x64/release/bundle/. $A/
-          cp android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png $A/vitrtone.png
+          cp assets/icon/icon_desktop.png $A/vitrtone.png
           printf '[Desktop Entry]\nType=Application\nName=VitrTone\nExec=vitrtone\nIcon=vitrtone\nCategories=AudioVideo;Audio;Player;\n' > $A/vitrtone.desktop
           printf '#!/bin/sh\nHERE="$(dirname "$(readlink -f "$0")")"\nexec "$HERE/vitrtone" "$@"\n' > $A/AppRun
           chmod +x $A/AppRun
