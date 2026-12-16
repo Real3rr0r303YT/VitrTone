@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
-import 'dart:ui';
+import 'dart:ui' as ui;
+import 'dart:ui' show ImageFilter, TileMode;
 
 import 'package:flutter/material.dart';
 
@@ -176,115 +178,108 @@ class _PlayingBarsState extends State<PlayingBars> with SingleTickerProviderStat
 }
 
 /// Slowly drifting color blobs behind the glass panels.
-class GlassBackground extends StatefulWidget {
+class GlassBackground extends StatelessWidget {
   const GlassBackground({super.key});
 
   @override
-  State<GlassBackground> createState() => _GlassBackgroundState();
-}
-
-class _GlassBackgroundState extends State<GlassBackground> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(vsync: this, duration: const Duration(seconds: 24))..repeat();
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) =>
-      ListenableBuilder(listenable: Settings.instance, builder: (context, _) => _build(context));
-
-  Widget _build(BuildContext context) {
+  Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return StreamBuilder(
-      stream: Player.instance.audio.sequenceStateStream,
-      builder: (context, _) => Settings.instance.seeThrough && Player.instance.current != null
-          ? _CoverBackdrop(track: Player.instance.current!, dark: dark)
-          : _blobs(dark),
-    );
-  }
-
-  Widget _blobs(bool dark) {
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (context, _) {
-        final a = _c.value * 2 * pi;
-        Widget blob(Color color, double dx, double dy, double size) => Align(
-          alignment: Alignment(dx, dy),
-          child: Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
+    return ListenableBuilder(
+      listenable: Settings.instance,
+      builder: (context, _) => StreamBuilder(
+        stream: Player.instance.audio.sequenceStateStream,
+        builder: (context, _) {
+          final track = Player.instance.current;
+          return RepaintBoundary(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                // Plain, calm base: shown alone while nothing plays.
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: dark
+                          ? const [Color(0xFF1A1A22), Color(0xFF0A0A0D)]
+                          : const [Color(0xFFF4F4F8), Color(0xFFE6E6EE)],
+                    ),
+                  ),
+                ),
+                if (Settings.instance.seeThrough && track != null) ...[
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 600),
+                    child: CoverGlow(key: ValueKey(track.id), track: track),
+                  ),
+                  // Keeps white text readable on bright covers.
+                  ColoredBox(color: dark ? const Color(0x73000000) : const Color(0x8CFFFFFF)),
+                ],
+              ],
             ),
-          ),
-        );
-        return Container(
-          color: dark ? const Color(0xFF0B0B16) : const Color(0xFFEFF1FA),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              blob(
-                const Color(0xFF7C4DFF).withValues(alpha: dark ? 0.55 : 0.35),
-                cos(a) * 0.8,
-                -0.7 + sin(a) * 0.2,
-                520,
-              ),
-              blob(
-                const Color(0xFF00BFA5).withValues(alpha: dark ? 0.40 : 0.30),
-                -0.8 + sin(a) * 0.3,
-                0.3 + cos(a) * 0.4,
-                460,
-              ),
-              blob(const Color(0xFFFF4081).withValues(alpha: dark ? 0.35 : 0.25), 0.7 - cos(a) * 0.3, 0.9, 400),
-            ],
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }
 
-/// The current song's cover, heavily blurred and dimmed, fills the window
-/// so the glass panels look see-through (like Spicetify's transparent themes).
-class _CoverBackdrop extends StatelessWidget {
-  const _CoverBackdrop({required this.track, required this.dark});
-
-  final Track track;
-  final bool dark;
-
-  @override
-  Widget build(BuildContext context) => RepaintBoundary(
-    child: Stack(
-      fit: StackFit.expand,
-      children: [
-        ColoredBox(color: dark ? const Color(0xFF0B0B16) : const Color(0xFFEFF1FA)),
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 500),
-          child: CoverGlow(key: ValueKey(track.id), track: track),
-        ),
-        ColoredBox(color: dark ? const Color(0x80000000) : const Color(0x99FFFFFF)),
-      ],
-    ),
-  );
-}
-
-/// The cover blown up from a few pixels: looks heavily blurred, but costs
-/// nothing per frame (a real 60px blur over the whole screen made phones stutter).
-class CoverGlow extends StatelessWidget {
+/// The cover of [track], blurred heavily once per song (on a 64 px copy) and
+/// then stretched over the screen: looks like a full-screen blur but costs
+/// nothing per frame, so scrolling stays smooth on phones.
+class CoverGlow extends StatefulWidget {
   const CoverGlow({super.key, required this.track});
 
   final Track track;
 
   @override
-  Widget build(BuildContext context) => FittedBox(
-    fit: BoxFit.cover,
-    clipBehavior: Clip.hardEdge,
-    child: Cover(track: track, size: 6, radius: 0),
-  );
+  State<CoverGlow> createState() => _CoverGlowState();
+}
+
+class _CoverGlowState extends State<CoverGlow> {
+  // shortcut: one cached glow per song, never evicted; fine for a few hundred songs.
+  static final _cache = <String, Future<ui.Image?>>{};
+  ui.Image? _image;
+
+  @override
+  void initState() {
+    super.initState();
+    _cache.putIfAbsent(widget.track.id, () => _render(widget.track)).then((i) {
+      if (mounted) setState(() => _image = i);
+    });
+  }
+
+  static Future<ui.Image?> _render(Track t) async {
+    final uri = t.artUri;
+    if (uri == null) return null;
+    final ImageProvider base = uri.isScheme('file') ? FileImage(File(uri.toFilePath())) : NetworkImage(uri.toString());
+    final done = Completer<ui.Image?>();
+    final stream = ResizeImage(base, width: 64, height: 64).resolve(ImageConfiguration.empty);
+    late final ImageStreamListener listener;
+    listener = ImageStreamListener((info, _) {
+      if (!done.isCompleted) done.complete(info.image);
+      stream.removeListener(listener);
+    }, onError: (_, _) {
+      if (!done.isCompleted) done.complete(null);
+      stream.removeListener(listener);
+    });
+    stream.addListener(listener);
+    final src = await done.future;
+    if (src == null) return null;
+    final rec = ui.PictureRecorder();
+    // Zoomed in a little so the soft, darker edges of the blur stay off screen.
+    Canvas(rec).drawImageRect(
+      src,
+      const Rect.fromLTWH(0, 0, 64, 64),
+      const Rect.fromLTWH(-8, -8, 80, 80),
+      Paint()..imageFilter = ui.ImageFilter.blur(sigmaX: 7, sigmaY: 7, tileMode: TileMode.clamp),
+    );
+    return rec.endRecording().toImage(64, 64);
+  }
+
+  @override
+  Widget build(BuildContext context) => _image == null
+      ? const SizedBox.expand()
+      : RawImage(image: _image, fit: BoxFit.cover, filterQuality: FilterQuality.medium);
 }
 
 /// Cover art of a track, with a gradient placeholder.

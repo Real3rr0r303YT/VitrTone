@@ -37,7 +37,8 @@ class Player {
   final List<Track> queue = [];
 
   Track? get current {
-    final i = audio.currentIndex;
+    // currentIndex updates one event after sequenceStateStream; read the state itself.
+    final i = audio.sequenceState.currentIndex;
     return i == null || i >= queue.length ? null : queue[i];
   }
 

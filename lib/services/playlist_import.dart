@@ -72,7 +72,7 @@ class PlaylistImport {
     final res = await http.get(Uri.https('itunes.apple.com', '/lookup', {
       'id': id,
       if (album) 'entity': 'song',
-      if (country != null) 'country': country,
+      'country': ?country,
     }));
     if (res.statusCode != 200) throw Exception('HTTP ${res.statusCode}');
     return [
