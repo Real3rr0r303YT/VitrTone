@@ -97,7 +97,9 @@ class _SearchScreenState extends State<SearchScreen> {
         await _online.search(q.trim());
       }
     } catch (e) {
-      _error = e is LinkException ? t(e.key) : t('searchFailed');
+      _error = e is LinkException
+          ? t(e.key)
+          : t(Online.isLookupFailure(e) ? 'siteBlocked' : 'searchFailed');
     }
     if (mounted) setState(() => _loading = false);
   }
@@ -382,6 +384,7 @@ class PlaylistsScreen extends StatelessWidget {
       toast(context, switch (e) {
         LinkException(:final key) => t(key),
         FormatException() => t('badLink'),
+        _ when Online.isLookupFailure(e) => t('siteBlocked'),
         _ => t('importFailed'),
       });
     }

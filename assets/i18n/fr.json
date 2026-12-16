@@ -62,5 +62,6 @@
   "seeThrough": "Transparent",
   "seeThroughInfo": "La pochette floutée du titre en cours transparaît dans l'app",
   "importInto": "Importer dans",
-  "addedTo": "Ajouté à {name}"
+  "addedTo": "Ajouté à {name}",
+  "siteBlocked": "Le site est injoignable. Es-tu hors ligne, ou un filtre VPN / DNS le bloque-t-il ?"
 }

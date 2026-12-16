@@ -54,6 +54,10 @@ class Online {
     return lastResults = results;
   }
 
+  /// The device could not even look up the site's address: it is offline,
+  /// or a VPN / DNS filter blocks the site (e.g. TikTok).
+  static bool isLookupFailure(Object e) => e.toString().contains('Failed host lookup');
+
   static bool isYouTubeLink(String text) =>
       RegExp(r'youtu\.?be', caseSensitive: false).hasMatch(text) &&
       (VideoId.parseVideoId(text.trim()) != null || PlaylistId.parsePlaylistId(text.trim()) != null);

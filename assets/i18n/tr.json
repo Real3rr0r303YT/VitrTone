@@ -62,5 +62,6 @@
   "seeThrough": "Şeffaf",
   "seeThroughInfo": "Çalan şarkının bulanık kapağı uygulamanın arkasında parlar",
   "importInto": "Şuraya aktar",
-  "addedTo": "{name} listesine eklendi"
+  "addedTo": "{name} listesine eklendi",
+  "siteBlocked": "Bu siteye ulaşılamıyor. Çevrimdışı mısın, yoksa bir VPN / DNS filtresi mi engelliyor?"
 }

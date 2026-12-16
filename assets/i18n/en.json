@@ -62,5 +62,6 @@
   "seeThrough": "See-through",
   "seeThroughInfo": "The blurred cover of the playing song shines through the app",
   "importInto": "Import into",
-  "addedTo": "Added to {name}"
+  "addedTo": "Added to {name}",
+  "siteBlocked": "This site can't be reached. Are you offline, or does a VPN / DNS filter block it?"
 }

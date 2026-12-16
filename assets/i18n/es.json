@@ -62,5 +62,6 @@
   "seeThrough": "Transparente",
   "seeThroughInfo": "La portada difuminada de la canción se ve a través de la app",
   "importInto": "Importar en",
-  "addedTo": "Añadida a {name}"
+  "addedTo": "Añadida a {name}",
+  "siteBlocked": "No se puede acceder al sitio. ¿Estás sin conexión o lo bloquea un filtro VPN / DNS?"
 }

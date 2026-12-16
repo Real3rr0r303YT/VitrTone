@@ -154,4 +154,9 @@ void main() {
     expect(s.cover, 'https://p16.tiktokcdn-eu.com/c.jpeg');
     expect(PlaylistImport.parseTikTok('<html>login</html>'), isNull);
   });
+
+  test('a blocked or offline site is told apart from other errors', () {
+    expect(Online.isLookupFailure(Exception("ClientException with SocketException: Failed host lookup: 'www.tiktok.com'")), isTrue);
+    expect(Online.isLookupFailure(Exception('HTTP 500')), isFalse);
+  });
 }

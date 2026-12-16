@@ -62,5 +62,6 @@
   "seeThrough": "Durchsichtig",
   "seeThroughInfo": "Das verschwommene Cover des laufenden Songs scheint durch die App",
   "importInto": "Importieren in",
-  "addedTo": "Zu {name} hinzugefügt"
+  "addedTo": "Zu {name} hinzugefügt",
+  "siteBlocked": "Die Seite ist nicht erreichbar. Bist du offline oder blockiert ein VPN-/DNS-Filter sie?"
 }
