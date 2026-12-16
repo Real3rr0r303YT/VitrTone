@@ -37,6 +37,7 @@ class NowPlayingBar extends StatelessWidget {
                     child: GestureDetector(
                       onTap: () => showNowPlaying(context),
                       child: Glass(
+                        floating: true,
                         radius: 22,
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
@@ -178,6 +179,7 @@ class _SleepButton extends StatelessWidget {
       builder: (ctx) => Padding(
         padding: const EdgeInsets.all(12),
         child: Glass(
+          floating: true,
           blur: 40,
           padding: const EdgeInsets.all(16),
           child: SafeArea(
@@ -227,6 +229,7 @@ class _NowPlayingSheet extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 24),
       child: Glass(
+        floating: true,
         radius: 32,
         blur: 40,
         child: StreamBuilder<SequenceState?>(
@@ -400,6 +403,7 @@ class _NowPlayingSheet extends StatelessWidget {
       builder: (_, scroll) => Padding(
         padding: const EdgeInsets.all(12),
         child: Glass(
+          floating: true,
           blur: 40,
           child: StreamBuilder<SequenceState?>(
             stream: _player.audio.sequenceStateStream,

@@ -14,12 +14,15 @@ import '../services/settings.dart';
 /// [blur] 0 skips the backdrop blur: list rows use that, since dozens of
 /// blurs over the animated background make scrolling stutter.
 class Glass extends StatelessWidget {
-  const Glass({super.key, required this.child, this.radius = 24, this.padding = EdgeInsets.zero, this.blur = 24});
+  const Glass({super.key, required this.child, this.radius = 24, this.padding = EdgeInsets.zero, this.blur = 24, this.floating = false});
 
   final Widget child;
   final double radius;
   final EdgeInsetsGeometry padding;
   final double blur;
+
+  /// Floats over other content (bars, sheets): blurred on every platform, so text behind it never shows through.
+  final bool floating;
 
   @override
   Widget build(BuildContext context) {
@@ -57,8 +60,9 @@ class Glass extends StatelessWidget {
     return ClipRRect(
       borderRadius: r,
       // Android GPUs re-blur every card on every frame while scrolling; the
-      // background is soft already, so the panels stay plain there.
-      child: blur > 0 && !Platform.isAndroid
+      // background is soft already, so the cards stay plain there. The few
+      // floating panels always blur.
+      child: blur > 0 && (floating || !Platform.isAndroid)
           ? BackdropFilter(
               filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
               child: panel,

@@ -149,6 +149,7 @@ class _HomeShellState extends State<HomeShell> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                     child: Glass(
+                      floating: true,
                       radius: 28,
                       child: NavigationBar(
                         backgroundColor: Colors.transparent,
