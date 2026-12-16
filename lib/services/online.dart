@@ -188,13 +188,20 @@ class Online {
     final errors = <String>[];
     for (final clients in _clients) {
       try {
-        final audio = (await _yt.videos.streamsClient.getManifest(videoId, ytClients: clients)).audioOnly;
+        final name = clients.first.payload['context']['client']['clientName'];
+        await log('Resolving $videoId with $name');
+        final audio = (await _yt.videos.streamsClient
+                .getManifest(videoId, ytClients: clients)
+                .timeout(const Duration(seconds: 20)))
+            .audioOnly;
         if (audio.isEmpty) {
           errors.add('${clients.first.payload['context']['client']['clientName']}: no audio streams');
           continue;
         }
         final mp4 = audio.where((s) => s.container == StreamContainer.mp4);
-        return (mp4.isEmpty ? audio : mp4).withHighestBitrate();
+        final best = (mp4.isEmpty ? audio : mp4).withHighestBitrate();
+        await log('Resolved $videoId with $name: ${best.codec.mimeType} ${best.size}');
+        return best;
       } catch (e) {
         errors.add('${clients.first.payload['context']['client']['clientName']}: ${e.toString().split('\n').first}');
       }
@@ -251,6 +258,7 @@ class OnlineAudioSource extends StreamAudioSource {
 
   @override
   Future<StreamAudioResponse> request([int? start, int? end]) async {
+    await Online.log('Stream request $videoId bytes $start-$end');
     final info = _info ??= await Online.instance.audioStream(videoId);
     final length = info.size.totalBytes;
     start ??= 0;

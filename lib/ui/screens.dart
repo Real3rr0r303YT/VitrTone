@@ -296,9 +296,6 @@ class PlaylistScreen extends StatelessWidget {
     final lib = Library.instance;
     return Scaffold(
       backgroundColor: Colors.transparent,
-      extendBody: true,
-      // Keeps the mini player visible while browsing a playlist.
-      bottomNavigationBar: const SafeArea(top: false, child: NowPlayingBar()),
       body: Stack(children: [
         const GlassBackground(),
         SafeArea(
@@ -346,6 +343,8 @@ class PlaylistScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+                // Mini player, as on the main screens.
+                const Padding(padding: EdgeInsets.only(bottom: 12), child: NowPlayingBar()),
               ]);
             },
           ),
