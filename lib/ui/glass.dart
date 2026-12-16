@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import '../models.dart';
 
 /// Frosted, translucent panel: the core of the liquid glass look.
+/// [blur] 0 skips the backdrop blur: list rows use that, since dozens of
+/// blurs over the animated background make scrolling stutter.
 class Glass extends StatelessWidget {
   const Glass({super.key, required this.child, this.radius = 24, this.padding = EdgeInsets.zero, this.blur = 24});
 
@@ -19,24 +21,138 @@ class Glass extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final r = BorderRadius.circular(radius);
+    final panel = DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: r,
+        border: Border.all(color: Colors.white.withValues(alpha: dark ? 0.14 : 0.55)),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: dark
+              ? [Colors.white.withValues(alpha: blur > 0 ? 0.12 : 0.10), Colors.white.withValues(alpha: 0.04)]
+              : [Colors.white.withValues(alpha: 0.65), Colors.white.withValues(alpha: 0.30)],
+        ),
+      ),
+      // Light catching the top edge: what makes the glass look liquid.
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: r,
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: const Alignment(0, -0.1),
+            colors: [Colors.white.withValues(alpha: dark ? 0.10 : 0.35), Colors.white.withValues(alpha: 0)],
+          ),
+        ),
+        child: Padding(padding: padding, child: child),
+      ),
+    );
     return ClipRRect(
       borderRadius: r,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-        child: Container(
-          padding: padding,
-          decoration: BoxDecoration(
-            borderRadius: r,
-            border: Border.all(color: Colors.white.withValues(alpha: dark ? 0.14 : 0.55)),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: dark
-                  ? [Colors.white.withValues(alpha: 0.12), Colors.white.withValues(alpha: 0.04)]
-                  : [Colors.white.withValues(alpha: 0.65), Colors.white.withValues(alpha: 0.30)],
-            ),
-          ),
-          child: child,
+      child: blur > 0 ? BackdropFilter(filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur), child: panel) : panel,
+    );
+  }
+}
+
+/// Shrinks its child a little while pressed, for quick tactile feedback.
+class Pressable extends StatefulWidget {
+  const Pressable({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<Pressable> {
+  bool _down = false;
+
+  void _set(bool v) {
+    if (_down != v) setState(() => _down = v);
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+        onPointerDown: (_) => _set(true),
+        onPointerUp: (_) => _set(false),
+        onPointerCancel: (_) => _set(false),
+        child: AnimatedScale(
+          scale: _down ? 0.97 : 1,
+          duration: const Duration(milliseconds: 110),
+          curve: Curves.easeOut,
+          child: widget.child,
+        ),
+      );
+}
+
+/// Fades and slides a list row in the first time it appears.
+class FadeIn extends StatelessWidget {
+  const FadeIn({super.key, required this.child, this.index = 0});
+
+  final Widget child;
+  final int index;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        // Rows further down start a moment later; capped so long lists stay fast.
+        duration: Duration(milliseconds: 220 + 25 * index.clamp(0, 10)),
+        curve: Curves.easeOutCubic,
+        builder: (_, v, c) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, 12 * (1 - v)), child: c)),
+        child: child,
+      );
+}
+
+/// Three bouncing bars marking the song that is playing.
+class PlayingBars extends StatefulWidget {
+  const PlayingBars({super.key, this.playing = true, this.size = 16});
+
+  final bool playing;
+  final double size;
+
+  @override
+  State<PlayingBars> createState() => _PlayingBarsState();
+}
+
+class _PlayingBarsState extends State<PlayingBars> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.playing) _c.repeat();
+  }
+
+  @override
+  void didUpdateWidget(PlayingBars old) {
+    super.didUpdateWidget(old);
+    if (widget.playing && !_c.isAnimating) _c.repeat();
+    if (!widget.playing) _c.stop();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.primary;
+    return SizedBox.square(
+      dimension: widget.size,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (_, _) => Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            for (var i = 0; i < 3; i++)
+              Container(
+                width: widget.size / 5,
+                height: widget.size * (0.3 + 0.7 * (0.5 + 0.5 * sin(_c.value * 2 * pi + i * 2.1)).abs()),
+                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2)),
+              ),
+          ],
         ),
       ),
     );

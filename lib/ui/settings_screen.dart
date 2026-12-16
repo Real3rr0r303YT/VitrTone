@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:just_audio/just_audio.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../services/player.dart';
 import '../services/settings.dart';
 import 'glass.dart';
 import 'screens.dart' show bottomInset;
 
-const appVersion = '1.0.1';
+const appVersion = '1.0.2';
 const supportUrl = 'https://buymeacoffee.com/3rr0r303YT';
 const creatorUrl = 'https://www.tiktok.com/@3rr0r303yt';
 
@@ -50,7 +48,6 @@ class SettingsScreen extends StatelessWidget {
           onChanged: (v) => v == null ? null : s.setLanguage(v),
         ),
       ]),
-      section(t('equalizer'), [const _Equalizer()]),
       section(t('about'), [
         Row(children: [
           const Icon(Icons.graphic_eq_rounded, size: 40),
@@ -79,56 +76,5 @@ class SettingsScreen extends StatelessWidget {
         ),
       ]),
     ]);
-  }
-}
-
-/// Band sliders for the Android system equalizer.
-class _Equalizer extends StatelessWidget {
-  const _Equalizer();
-
-  @override
-  Widget build(BuildContext context) {
-    final eq = Player.instance.equalizer;
-    if (eq == null) return Text(t('eqUnsupported'));
-    return FutureBuilder<AndroidEqualizerParameters>(
-      future: eq.parameters,
-      builder: (context, snap) {
-        final p = snap.data;
-        return Column(children: [
-          StreamBuilder<bool>(
-            stream: eq.enabledStream,
-            builder: (_, e) => SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(t('enabled')),
-              value: e.data ?? false,
-              onChanged: eq.setEnabled,
-            ),
-          ),
-          if (p == null)
-            Text(t('eqStartPlayback'))
-          else
-            for (final band in p.bands)
-              StreamBuilder<double>(
-                stream: band.gainStream,
-                builder: (_, g) => Row(children: [
-                  SizedBox(
-                    width: 64,
-                    child: Text(band.centerFrequency >= 1000
-                        ? '${(band.centerFrequency / 1000).toStringAsFixed(1)} kHz'
-                        : '${band.centerFrequency.round()} Hz'),
-                  ),
-                  Expanded(
-                    child: Slider(
-                      min: p.minDecibels,
-                      max: p.maxDecibels,
-                      value: (g.data ?? band.gain).clamp(p.minDecibels, p.maxDecibels),
-                      onChanged: band.setGain,
-                    ),
-                  ),
-                ]),
-              ),
-        ]);
-      },
-    );
   }
 }

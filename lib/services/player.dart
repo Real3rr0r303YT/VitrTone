@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
@@ -13,12 +16,22 @@ class Player {
   Player._();
   static final instance = Player._();
 
-  /// Native equalizer; only Android exposes one to apps.
-  final AndroidEqualizer? equalizer = Platform.isAndroid ? AndroidEqualizer() : null;
+  final AudioPlayer audio = AudioPlayer();
 
-  late final AudioPlayer audio = AudioPlayer(
-    audioPipeline: AudioPipeline(androidAudioEffects: [?equalizer]),
-  );
+  /// When the sleep timer pauses playback; null while it is off.
+  final sleepAt = ValueNotifier<DateTime?>(null);
+  Timer? _sleep;
+
+  void setSleepTimer(Duration? after) {
+    _sleep?.cancel();
+    sleepAt.value = after == null ? null : DateTime.now().add(after);
+    if (after != null) {
+      _sleep = Timer(after, () {
+        audio.pause();
+        sleepAt.value = null;
+      });
+    }
+  }
 
   /// Tracks in queue order, parallel to the player's sequence.
   final List<Track> queue = [];
@@ -37,7 +50,11 @@ class Player {
       artUri: t.artUri,
       duration: t.durationMs > 0 ? Duration(milliseconds: t.durationMs) : null,
     );
-    return t.isOnline ? OnlineAudioSource(t.ytId!, tag: tag) : AudioSource.file(t.path!, tag: tag);
+    // A downloaded online track plays from its file, so it works offline.
+    final path = t.path;
+    return path != null && (!t.isOnline || File(path).existsSync())
+        ? AudioSource.file(path, tag: tag)
+        : OnlineAudioSource(t.ytId!, tag: tag);
   }
 
   Future<void> playAll(List<Track> tracks, {int index = 0, bool shuffle = false}) async {

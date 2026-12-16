@@ -35,6 +35,8 @@ Future<void> main() async {
   await Settings.instance.load();
   await Library.instance.load();
   runApp(const VitrToneApp());
+  // New songs of imported playlists and missing offline downloads, in the background.
+  unawaited(Library.instance.refreshAll());
   if (Platform.isWindows) {
     // Headphone and media-key controls; playback works without them.
     startWindowsMediaControls().catchError((Object e) => Online.log('Media controls failed: $e'));
@@ -116,11 +118,12 @@ class _HomeShellState extends State<HomeShell> {
         SafeArea(
           bottom: false,
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 300),
+            duration: const Duration(milliseconds: 220),
             switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
             transitionBuilder: (child, a) => FadeTransition(
               opacity: a,
-              child: SlideTransition(position: Tween(begin: const Offset(0, 0.02), end: Offset.zero).animate(a), child: child),
+              child: ScaleTransition(scale: Tween(begin: 0.98, end: 1.0).animate(a), child: child),
             ),
             child: KeyedSubtree(key: ValueKey(_tab), child: _pages[_tab]),
           ),

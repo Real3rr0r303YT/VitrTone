@@ -4,10 +4,13 @@ import 'dart:io';
 import 'package:audio_metadata_reader/audio_metadata_reader.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
+import 'package:youtube_explode_dart/youtube_explode_dart.dart' show PlaylistId;
 
 import '../models.dart';
 import 'online.dart';
+import 'playlist_import.dart';
 
 /// Persistent store for tracks and playlists. Imported audio files are
 /// copied into the app's own storage so the library works fully offline.
@@ -20,6 +23,9 @@ class Library extends ChangeNotifier {
   final Map<String, Track> tracks = {};
   final List<Playlist> playlists = [];
   late Directory _dir;
+
+  /// Playlist id -> (done, total) while that playlist's songs download.
+  final Map<String, (int, int)> downloads = {};
 
   File get _db => File('${_dir.path}/library.json');
 
@@ -45,7 +51,12 @@ class Library extends ChangeNotifier {
     }
   }
 
-  Future<void> _save() async {
+  Future<void> _saving = Future.value();
+
+  /// Saves are chained so two writers never share the temp file.
+  Future<void> _save() => _saving = _saving.then((_) => _write()).catchError((Object e) => debugPrint('Save failed: $e'));
+
+  Future<void> _write() async {
     final tmp = File('${_db.path}.tmp');
     await tmp.writeAsString(jsonEncode({
       'tracks': [for (final t in tracks.values) t.toJson()],
@@ -105,12 +116,7 @@ class Library extends ChangeNotifier {
     for (final p in playlists) {
       p.trackIds.remove(t.id);
     }
-    for (final path in [t.path, t.art]) {
-      if (path != null && !path.startsWith('http')) {
-        final f = File(path);
-        if (await f.exists()) await f.delete();
-      }
-    }
+    await _deleteFiles(t);
     await _save();
   }
 
@@ -127,8 +133,116 @@ class Library extends ChangeNotifier {
     playlists.remove(p);
     // Online tracks only live in playlists: drop the ones no playlist uses anymore.
     final used = {for (final pl in playlists) ...pl.trackIds};
-    tracks.removeWhere((id, t) => t.isOnline && !used.contains(id));
+    for (final t in tracks.values.where((t) => t.isOnline && !used.contains(t.id)).toList()) {
+      tracks.remove(t.id);
+      await _deleteFiles(t);
+    }
     await _save();
+  }
+
+  Future<void> _deleteFiles(Track t) async {
+    for (final path in [t.path, t.art]) {
+      if (path != null && !path.startsWith('http')) {
+        final f = File(path);
+        if (await f.exists()) await f.delete();
+      }
+    }
+  }
+
+  /// Turns offline mode of [p] on (downloads its songs) or off (frees the
+  /// space, except songs another offline playlist still needs).
+  Future<void> setOffline(Playlist p, bool on) async {
+    p.offline = on;
+    await _save();
+    if (on) return downloadMissing(p);
+    final kept = {for (final pl in playlists.where((pl) => pl.offline)) ...pl.trackIds};
+    for (final t in tracksOf(p).where((t) => t.isDownloaded && !kept.contains(t.id))) {
+      final f = File(t.path!);
+      if (await f.exists()) await f.delete();
+      tracks[t.id] = Track(id: t.id, title: t.title, artist: t.artist, album: t.album, ytId: t.ytId, art: t.art, durationMs: t.durationMs);
+    }
+    await _save();
+  }
+
+  /// Downloads every song of an offline playlist that is not stored yet.
+  Future<void> downloadMissing(Playlist p) async {
+    if (!p.offline || downloads.containsKey(p.id)) return;
+    final todo = tracksOf(p).where((t) => t.isOnline && t.path == null).toList();
+    if (todo.isEmpty) return;
+    downloads[p.id] = (0, todo.length);
+    notifyListeners();
+    for (var i = 0; i < todo.length && p.offline; i++) {
+      final t = todo[i];
+      // 'yt:abc' -> 'yt_abc': ':' is not allowed in Windows file names.
+      final name = t.id.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+      try {
+        final path = await Online.instance.download(t.ytId!, '${_dir.path}/music/$name');
+        var art = t.art;
+        if (art != null && art.startsWith('http')) {
+          try {
+            final r = await http.get(Uri.parse(art));
+            if (r.statusCode == 200) {
+              art = '${_dir.path}/art/$name.jpg';
+              await File(art).writeAsBytes(r.bodyBytes);
+            }
+          } catch (_) {
+            art = t.art; // the cover stays online; the song still plays offline
+          }
+        }
+        tracks[t.id] = (tracks[t.id] ?? t).copyWith(path: path, art: art);
+        await _save();
+      } catch (e) {
+        await Online.log('Download of ${t.ytId} failed: $e');
+      }
+      downloads[p.id] = (i + 1, todo.length);
+      notifyListeners();
+    }
+    downloads.remove(p.id);
+    notifyListeners();
+  }
+
+  /// Re-reads [p]'s source link and appends songs that are new there.
+  /// Songs already in the playlist are kept as they are. Returns the count added.
+  Future<int> sync(Playlist p) async {
+    final src = p.source;
+    if (src == null) return 0;
+    final List<Track> fresh;
+    if (Online.isYouTubeLink(src)) {
+      fresh = (await Online.instance.playlist(PlaylistId.parsePlaylistId(src)!)).$2;
+    } else {
+      final (_, refs) = await PlaylistImport.fromLink(src);
+      String key(String title, String artist) => '${title.toLowerCase()}|${artist.toLowerCase()}';
+      final known = {for (final t in tracksOf(p)) key(t.title, t.artist)};
+      fresh = [];
+      for (final r in refs.where((r) => !known.contains(key(r.title, r.artist)))) {
+        try {
+          final t = await Online.instance.match(r);
+          if (t != null) fresh.add(t);
+        } catch (_) {} // tried again on the next sync
+      }
+    }
+    var added = 0;
+    for (final t in fresh) {
+      if (p.trackIds.contains(t.id)) continue;
+      tracks.putIfAbsent(t.id, () => t);
+      p.trackIds.add(t.id);
+      added++;
+    }
+    if (added > 0) await _save();
+    return added;
+  }
+
+  /// Run at start: picks up new songs of imported playlists and downloads
+  /// what offline playlists are missing. Without internet it does nothing.
+  Future<void> refreshAll() async {
+    for (final p in [...playlists]) {
+      try {
+        await sync(p);
+      } catch (e) {
+        await Online.log('Sync of ${p.name} failed: $e');
+      }
+      await downloadMissing(p);
+    }
   }
 
   Future<void> addToPlaylist(Playlist p, Track t) async {
@@ -145,8 +259,8 @@ class Library extends ChangeNotifier {
   /// Matches every song online and stores the hits in a new playlist.
   /// [onProgress] gets (done, total). Returns (playlist, matched count).
   /// Saves already resolved online tracks (e.g. a YouTube playlist) as a new playlist.
-  Future<Playlist> importTracks(String name, List<Track> list) async {
-    final p = Playlist(id: _newId(), name: name);
+  Future<Playlist> importTracks(String name, List<Track> list, {String? source}) async {
+    final p = Playlist(id: _newId(), name: name, source: source);
     for (final t in list) {
       tracks.putIfAbsent(t.id, () => t);
       if (!p.trackIds.contains(t.id)) p.trackIds.add(t.id);
@@ -156,8 +270,9 @@ class Library extends ChangeNotifier {
     return p;
   }
 
-  Future<(Playlist, int)> importSongs(String name, List<SongRef> songs, void Function(int, int) onProgress) async {
-    final p = Playlist(id: _newId(), name: name);
+  Future<(Playlist, int)> importSongs(String name, List<SongRef> songs, void Function(int, int) onProgress,
+      {String? source}) async {
+    final p = Playlist(id: _newId(), name: name, source: source);
     var matched = 0;
     for (var i = 0; i < songs.length; i++) {
       onProgress(i, songs.length);

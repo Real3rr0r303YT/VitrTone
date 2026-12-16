@@ -16,7 +16,8 @@ class Track {
   final String artist;
   final String album;
 
-  /// Absolute path of the stored audio file (local tracks only).
+  /// Absolute path of the stored audio file: an imported file, or the
+  /// offline download of an online track.
   final String? path;
 
   /// Video id of an online track; its stream URL is resolved on playback.
@@ -27,6 +28,20 @@ class Track {
   final int durationMs;
 
   bool get isOnline => ytId != null;
+
+  /// Online track that has been downloaded and plays without internet.
+  bool get isDownloaded => isOnline && path != null;
+
+  Track copyWith({String? path, String? art}) => Track(
+        id: id,
+        title: title,
+        artist: artist,
+        album: album,
+        path: path ?? this.path,
+        ytId: ytId,
+        art: art ?? this.art,
+        durationMs: durationMs,
+      );
 
   Uri? get artUri {
     final a = art;
@@ -58,19 +73,28 @@ class Track {
 }
 
 class Playlist {
-  Playlist({required this.id, required this.name, List<String>? trackIds})
+  Playlist({required this.id, required this.name, List<String>? trackIds, this.source, this.offline = false})
       : trackIds = trackIds ?? [];
 
   final String id;
   String name;
   final List<String> trackIds;
 
-  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'trackIds': trackIds};
+  /// Link the playlist was imported from; it is re-read to pick up new songs.
+  final String? source;
+
+  /// Whether the songs are kept downloaded for offline playback.
+  bool offline;
+
+  Map<String, dynamic> toJson() =>
+      {'id': id, 'name': name, 'trackIds': trackIds, 'source': source, 'offline': offline};
 
   factory Playlist.fromJson(Map<String, dynamic> j) => Playlist(
         id: j['id'] as String,
         name: j['name'] as String,
         trackIds: (j['trackIds'] as List).cast<String>(),
+        source: j['source'] as String?,
+        offline: j['offline'] as bool? ?? false,
       );
 }
 

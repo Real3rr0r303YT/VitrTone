@@ -51,7 +51,7 @@ class LibraryScreen extends StatelessWidget {
                 : ListView.builder(
                     padding: bottomInset,
                     itemCount: tracks.length,
-                    itemBuilder: (_, i) => TrackTile(track: tracks[i], onTap: () => Player.instance.playAll(tracks, index: i)),
+                    itemBuilder: (_, i) => TrackTile(index: i, track: tracks[i], onTap: () => Player.instance.playAll(tracks, index: i)),
                   ),
           ),
         ]);
@@ -122,7 +122,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       : ListView.builder(
                           padding: bottomInset,
                           itemCount: results.length,
-                          itemBuilder: (_, i) => TrackTile(track: results[i], onTap: () => Player.instance.playAll(results, index: i)),
+                          itemBuilder: (_, i) => TrackTile(index: i, track: results[i], onTap: () => Player.instance.playAll(results, index: i)),
                         ),
         ),
       ),
@@ -154,17 +154,28 @@ class PlaylistsScreen extends StatelessWidget {
           child: lib.playlists.isEmpty
               ? _Empty(icon: Icons.queue_music_rounded, text: t('noPlaylists'))
               : ListView(padding: bottomInset, children: [
-                  for (final p in lib.playlists)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-                      child: Glass(
-                        radius: 18,
-                        blur: 12,
-                        child: ListTile(
-                          leading: Cover(track: lib.tracksOf(p).firstOrNull),
-                          title: Text(p.name),
-                          subtitle: Text(t('trackCount', {'n': p.trackIds.length})),
-                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PlaylistScreen(playlist: p))),
+                  for (final (i, p) in lib.playlists.indexed)
+                    FadeIn(
+                      index: i,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+                        child: Pressable(
+                          child: Glass(
+                            radius: 18,
+                            blur: 0,
+                            child: ListTile(
+                              leading: Hero(tag: 'pl-${p.id}', child: Cover(track: lib.tracksOf(p).firstOrNull)),
+                              title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                              subtitle: Row(children: [
+                                if (p.offline) ...[
+                                  Icon(Icons.download_done_rounded, size: 14, color: Theme.of(context).colorScheme.primary),
+                                  const SizedBox(width: 4),
+                                ],
+                                Text(t('trackCount', {'n': p.trackIds.length})),
+                              ]),
+                              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PlaylistScreen(playlist: p))),
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -244,7 +255,7 @@ class PlaylistsScreen extends StatelessWidget {
           return;
         }
         final (name, tracks) = await Online.instance.playlist(listId);
-        await Library.instance.importTracks(name, tracks);
+        await Library.instance.importTracks(name, tracks, source: text);
         closeProgress();
         if (context.mounted) toast(context, t('importedFiles', {'n': tracks.length}));
         return;
@@ -269,6 +280,7 @@ class PlaylistsScreen extends StatelessWidget {
         name,
         songs,
         (done, total) => progress.value = t('importing', {'n': done + 1, 'total': total}),
+        source: source == 'link' ? text : null,
       );
       closeProgress();
       if (context.mounted) toast(context, t('matched', {'n': matched, 'total': songs.length}));
@@ -303,10 +315,26 @@ class PlaylistScreen extends StatelessWidget {
             listenable: lib,
             builder: (context, _) {
               final tracks = lib.tracksOf(playlist);
+              final progress = lib.downloads[playlist.id];
+              final scheme = Theme.of(context).colorScheme;
               return Column(children: [
                 Row(children: [
                   const BackButton(),
-                  Expanded(child: PageHeader(playlist.name)),
+                  const Spacer(),
+                  if (playlist.source != null)
+                    IconButton(
+                      tooltip: t('refresh'),
+                      icon: const Icon(Icons.sync_rounded),
+                      onPressed: () async {
+                        try {
+                          final n = await lib.sync(playlist);
+                          if (context.mounted) toast(context, n == 0 ? t('upToDate') : t('newSongs', {'n': n}));
+                          await lib.downloadMissing(playlist);
+                        } catch (_) {
+                          if (context.mounted) toast(context, t('importFailed'));
+                        }
+                      },
+                    ),
                   IconButton(
                     tooltip: t('delete'),
                     icon: const Icon(Icons.delete_outline_rounded),
@@ -317,18 +345,56 @@ class PlaylistScreen extends StatelessWidget {
                   ),
                 ]),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
                   child: Row(children: [
-                    FilledButton.icon(
-                      icon: const Icon(Icons.play_arrow_rounded),
-                      label: Text(t('play')),
-                      onPressed: tracks.isEmpty ? null : () => Player.instance.playAll(tracks),
+                    Hero(tag: 'pl-${playlist.id}', child: Cover(track: tracks.firstOrNull, size: 104, radius: 20)),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(playlist.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 4),
+                        Text(progress != null
+                            ? t('downloading', {'n': progress.$1, 'total': progress.$2})
+                            : playlist.offline
+                                ? '${t('trackCount', {'n': tracks.length})} · ${t('downloaded')}'
+                                : t('trackCount', {'n': tracks.length})),
+                      ]),
                     ),
-                    const SizedBox(width: 8),
-                    FilledButton.tonalIcon(
+                  ]),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 16, 8),
+                  child: Row(children: [
+                    // Download switch: keeps every song on the device for offline listening.
+                    IconButton(
+                      tooltip: playlist.offline ? t('downloaded') : t('download'),
+                      onPressed: () => lib.setOffline(playlist, !playlist.offline),
+                      icon: progress != null
+                          ? SizedBox.square(
+                              dimension: 24,
+                              child: CircularProgressIndicator(strokeWidth: 2.5, value: progress.$1 / progress.$2),
+                            )
+                          : Icon(
+                              playlist.offline ? Icons.download_done_rounded : Icons.download_for_offline_outlined,
+                              color: playlist.offline ? scheme.primary : null,
+                            ),
+                    ),
+                    IconButton(
+                      tooltip: t('shuffle'),
                       icon: const Icon(Icons.shuffle_rounded),
-                      label: Text(t('shuffle')),
                       onPressed: tracks.isEmpty ? null : () => Player.instance.playAll(tracks, shuffle: true),
+                    ),
+                    const Spacer(),
+                    Pressable(
+                      child: IconButton.filled(
+                        tooltip: t('play'),
+                        iconSize: 34,
+                        icon: const Icon(Icons.play_arrow_rounded),
+                        onPressed: tracks.isEmpty ? null : () => Player.instance.playAll(tracks),
+                      ),
                     ),
                   ]),
                 ),
@@ -337,6 +403,7 @@ class PlaylistScreen extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 24),
                     itemCount: tracks.length,
                     itemBuilder: (_, i) => TrackTile(
+                      index: i,
                       track: tracks[i],
                       playlist: playlist,
                       onTap: () => Player.instance.playAll(tracks, index: i),

@@ -8,7 +8,7 @@ import 'glass.dart';
 
 /// One song row with a menu for queue and playlist actions.
 class TrackTile extends StatelessWidget {
-  const TrackTile({super.key, required this.track, required this.onTap, this.playlist});
+  const TrackTile({super.key, required this.track, required this.onTap, this.playlist, this.index = 0});
 
   final Track track;
   final VoidCallback onTap;
@@ -16,31 +16,76 @@ class TrackTile extends StatelessWidget {
   /// Set when the tile is shown inside a playlist (enables "remove").
   final Playlist? playlist;
 
+  /// Position in the list, for the staggered entrance.
+  final int index;
+
   @override
   Widget build(BuildContext context) {
     final d = Duration(milliseconds: track.durationMs);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-      child: Glass(
-        radius: 18,
-        blur: 12,
-        child: ListTile(
-          onTap: onTap,
-          leading: Cover(track: track),
-          title: Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-          subtitle: Text(
-            [track.artist, if (track.durationMs > 0) formatDuration(d)].where((s) => s.isNotEmpty).join(' · '),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          trailing: PopupMenuButton<String>(
-            onSelected: (v) => _act(context, v),
-            itemBuilder: (_) => [
-              PopupMenuItem(value: 'queue', child: Text(t('addToQueue'))),
-              PopupMenuItem(value: 'playlist', child: Text(t('addToPlaylist'))),
-              if (playlist != null) PopupMenuItem(value: 'remove', child: Text(t('removeFromPlaylist'))),
-              if (playlist == null && !track.isOnline) PopupMenuItem(value: 'delete', child: Text(t('delete'))),
-            ],
+    final player = Player.instance;
+    return FadeIn(
+      index: index,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+        child: Pressable(
+          child: Glass(
+            radius: 18,
+            blur: 0,
+            // Rebuilds when the song changes (index) and on play/pause.
+            child: StreamBuilder<int?>(
+              stream: player.audio.currentIndexStream,
+              builder: (context, _) => StreamBuilder<bool>(
+                stream: player.audio.playingStream,
+                builder: (context, snap) {
+                  final current = player.current?.id == track.id;
+                  final primary = Theme.of(context).colorScheme.primary;
+                  return ListTile(
+                    onTap: onTap,
+                    leading: Cover(track: track),
+                    title: Text(
+                      track.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: current ? primary : null, fontWeight: current ? FontWeight.w600 : null),
+                    ),
+                    subtitle: Row(
+                      children: [
+                        if (track.isDownloaded) ...[
+                          Icon(Icons.download_done_rounded, size: 14, color: primary),
+                          const SizedBox(width: 4),
+                        ],
+                        Expanded(
+                          child: Text(
+                            [
+                              track.artist,
+                              if (track.durationMs > 0) formatDuration(d),
+                            ].where((s) => s.isNotEmpty).join(' · '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (current) PlayingBars(playing: snap.data ?? false),
+                        PopupMenuButton<String>(
+                          onSelected: (v) => _act(context, v),
+                          itemBuilder: (_) => [
+                            PopupMenuItem(value: 'queue', child: Text(t('addToQueue'))),
+                            PopupMenuItem(value: 'playlist', child: Text(t('addToPlaylist'))),
+                            if (playlist != null) PopupMenuItem(value: 'remove', child: Text(t('removeFromPlaylist'))),
+                            if (playlist == null && !track.isOnline)
+                              PopupMenuItem(value: 'delete', child: Text(t('delete'))),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
           ),
         ),
       ),
@@ -70,11 +115,22 @@ Future<void> pickPlaylistAndAdd(BuildContext context, Track track) async {
     builder: (ctx) => Padding(
       padding: const EdgeInsets.all(12),
       child: Glass(
-        child: ListView(shrinkWrap: true, children: [
-          ListTile(leading: const Icon(Icons.add_rounded), title: Text(t('newPlaylist')), onTap: () => Navigator.pop(ctx, 'new')),
-          for (final p in lib.playlists)
-            ListTile(leading: const Icon(Icons.queue_music_rounded), title: Text(p.name), onTap: () => Navigator.pop(ctx, p)),
-        ]),
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.add_rounded),
+              title: Text(t('newPlaylist')),
+              onTap: () => Navigator.pop(ctx, 'new'),
+            ),
+            for (final p in lib.playlists)
+              ListTile(
+                leading: const Icon(Icons.queue_music_rounded),
+                title: Text(p.name),
+                onTap: () => Navigator.pop(ctx, p),
+              ),
+          ],
+        ),
       ),
     ),
   );
@@ -95,10 +151,18 @@ Future<String?> askText(BuildContext context, String title, String hint) {
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(title),
-      content: TextField(controller: c, autofocus: true, decoration: InputDecoration(hintText: hint), onSubmitted: (v) => Navigator.pop(ctx, v.trim().isEmpty ? null : v.trim())),
+      content: TextField(
+        controller: c,
+        autofocus: true,
+        decoration: InputDecoration(hintText: hint),
+        onSubmitted: (v) => Navigator.pop(ctx, v.trim().isEmpty ? null : v.trim()),
+      ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('cancel'))),
-        FilledButton(onPressed: () => Navigator.pop(ctx, c.text.trim().isEmpty ? null : c.text.trim()), child: Text(t('ok'))),
+        FilledButton(
+          onPressed: () => Navigator.pop(ctx, c.text.trim().isEmpty ? null : c.text.trim()),
+          child: Text(t('ok')),
+        ),
       ],
     ),
   );

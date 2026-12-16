@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vitrtone/models.dart';
 import 'package:vitrtone/services/online.dart';
 import 'package:vitrtone/services/playlist_import.dart';
 
@@ -98,5 +99,21 @@ void main() {
     expect(songs.first.durationMs, 195000);
     final best = Online.bestMatch((title: '#BrooklynBloodPop! - Sped Up Edit', artist: 'SyKo'), songs);
     expect(best.ytId, 'spedup00001');
+  });
+
+  test('playlists keep their source link and offline flag; old saves still load', () {
+    final p = Playlist(id: 'p', name: 'Peak', trackIds: ['yt:a'], source: 'https://open.spotify.com/playlist/x', offline: true);
+    final back = Playlist.fromJson(jsonDecode(jsonEncode(p.toJson())) as Map<String, dynamic>);
+    expect(back.source, p.source);
+    expect(back.offline, isTrue);
+    final old = Playlist.fromJson({'id': 'o', 'name': 'Old', 'trackIds': <String>[]});
+    expect(old.source, isNull);
+    expect(old.offline, isFalse);
+
+    const t = Track(id: 'yt:a', title: 'A', ytId: 'a', art: 'https://i.ytimg.com/vi/a/hqdefault.jpg');
+    expect(t.isDownloaded, isFalse);
+    final d = t.copyWith(path: '/music/yt_a.m4a');
+    expect(d.isDownloaded, isTrue);
+    expect(d.art, t.art);
   });
 }

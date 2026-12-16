@@ -11,10 +11,11 @@ Made by **3rr0r303YT** on TikTok.
 
 - **Offline library** – import MP3, FLAC, WAV, OGG and M4A files. They are copied into the app's own storage, so they keep working offline. Cover art and tags (title, artist, album, duration) are read automatically.
 - **Playlists & queue** – create playlists, add local or online songs, reorder and edit the queue.
-- **Playback** – shuffle, repeat (all / one), seek bar, background playback with notification and lock-screen controls (Android, iOS).
-- **Equalizer** – system equalizer with per-band gain sliders (Android).
+- **Playback** – shuffle, repeat (all / one), seek bar, background playback with notification and lock-screen controls (Android, iOS), headphone and media-key controls (Windows).
+- **Sleep timer** – pause the music after 5 to 45 minutes.
+- **Offline playlists** – download a playlist with one tap; its songs and covers play without internet.
 - **Online search & streaming** – search songs and stream their audio through public video-platform endpoints (regular audio streams only, no DRM circumvention). Results can be played right away or saved into your playlists.
-- **Playlist import** – import a public Spotify playlist by link, or an exported CSV/JSON file. Every song is searched and matched automatically and saved as a new VitrTone playlist.
+- **Playlist import** – import a public Spotify playlist by link, or an exported CSV/JSON file. Every song is searched and matched automatically and saved as a new VitrTone playlist. Songs added to the original playlist later are picked up automatically (and downloaded, if the playlist is offline).
 - **5 languages** – English, German, Turkish, Spanish and French, switchable in Settings.
 - **Themes** – system, light and dark.
 
@@ -88,8 +89,8 @@ lib/
   main.dart                    app start, themes, home shell with glass navigation
   models.dart                  Track, Playlist, SongRef
   services/
-    library.dart               offline library and playlists (JSON storage, file import, tags)
-    player.dart                audio player, queue, shuffle/repeat, equalizer
+    library.dart               offline library and playlists (JSON storage, file import, tags, downloads, link sync)
+    player.dart                audio player, queue, shuffle/repeat, sleep timer
     online.dart                online search and lazily resolved audio streams
     playlist_import.dart       playlist link, CSV and JSON import parsers
     settings.dart              theme, language and translations
@@ -97,7 +98,7 @@ lib/
     glass.dart                 glass panel, animated background, cover art
     now_playing.dart           floating now-playing bar, full player, queue
     screens.dart               library, search, playlists, playlist detail
-    settings_screen.dart       settings, equalizer, about and support
+    settings_screen.dart       settings, about and support
     track_tile.dart            song row and playlist picker
 assets/i18n/                   en, de, tr, es, fr translation files
 installer/vitrtone.iss         Windows installer (Inno Setup)

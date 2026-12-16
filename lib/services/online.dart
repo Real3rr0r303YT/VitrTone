@@ -231,6 +231,26 @@ class Online {
     throw Exception('No audio stream for $videoId');
   }
 
+  /// Downloads the audio of [videoId] to `[base].m4a` (or `.webm`) and
+  /// returns the file path. A partial file never replaces a finished one.
+  Future<String> download(String videoId, String base) async {
+    final info = await audioStream(videoId);
+    final file = File('$base.${info.container == StreamContainer.mp4 ? 'm4a' : 'webm'}');
+    final part = File('${file.path}.part');
+    final sink = part.openWrite();
+    try {
+      await sink.addStream(_yt.videos.streamsClient.get(info));
+    } finally {
+      await sink.close();
+    }
+    if (await part.length() < info.size.totalBytes) {
+      await part.delete();
+      throw Exception('Incomplete download of $videoId');
+    }
+    await part.rename(file.path);
+    return file.path;
+  }
+
   /// Appends to vitrtone-log.txt in the app data folder, so playback problems
   /// on a user's device can be diagnosed.
   static Future<void> log(String message) async {
