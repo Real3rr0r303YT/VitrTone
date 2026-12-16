@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # build jobs attach their files to the tag's release
 
 env:
   FLUTTER_CHANNEL: stable
@@ -51,6 +51,15 @@ jobs:
         with:
           name: VitrTone-android
           path: dist/*
+      - name: Upload to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # each job uploads on its own, so a slow runner (macOS) never holds back the others
+          gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --verify-tag --title "VitrTone $GITHUB_REF_NAME" --generate-notes || true
+          gh release upload "$GITHUB_REF_NAME" dist/* -R "$GITHUB_REPOSITORY" --clobber
 
   windows:
     needs: test
@@ -81,6 +90,15 @@ jobs:
         with:
           name: VitrTone-windows
           path: dist/*
+      - name: Upload to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # each job uploads on its own, so a slow runner (macOS) never holds back the others
+          gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --verify-tag --title "VitrTone $GITHUB_REF_NAME" --generate-notes || true
+          gh release upload "$GITHUB_REF_NAME" dist/* -R "$GITHUB_REPOSITORY" --clobber
 
   ios:
     needs: test
@@ -102,19 +120,51 @@ jobs:
         with:
           name: VitrTone-ios
           path: dist/*
+      - name: Upload to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # each job uploads on its own, so a slow runner (macOS) never holds back the others
+          gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --verify-tag --title "VitrTone $GITHUB_REF_NAME" --generate-notes || true
+          gh release upload "$GITHUB_REF_NAME" dist/* -R "$GITHUB_REPOSITORY" --clobber
 
-  release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [android, windows, ios]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
+  linux:
+    needs: test
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libmpv-dev
+      - uses: subosito/flutter-action@v2
         with:
-          path: dist
-          merge-multiple: true
-      - uses: softprops/action-gh-release@v2
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+      - run: flutter pub get
+      - run: flutter build linux --release
+      - name: Package AppImage
+        run: |
+          # shortcut: libmpv is not bundled, users need their distro's libmpv2 / mpv-libs; bundle it if that causes support issues
+          A=VitrTone.AppDir
+          mkdir -p $A dist
+          cp -r build/linux/x64/release/bundle/. $A/
+          cp android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png $A/vitrtone.png
+          printf '[Desktop Entry]\nType=Application\nName=VitrTone\nExec=vitrtone\nIcon=vitrtone\nCategories=AudioVideo;Audio;Player;\n' > $A/vitrtone.desktop
+          printf '#!/bin/sh\nHERE="$(dirname "$(readlink -f "$0")")"\nexec "$HERE/vitrtone" "$@"\n' > $A/AppRun
+          chmod +x $A/AppRun
+          wget -q https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -O appimagetool
+          chmod +x appimagetool
+          APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 ./appimagetool $A dist/VitrTone-linux-x86_64.AppImage
+      - uses: actions/upload-artifact@v4
         with:
-          files: dist/*
-          generate_release_notes: true
+          name: VitrTone-linux
+          path: dist/*
+      - name: Upload to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # each job uploads on its own, so a slow runner (macOS) never holds back the others
+          gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --verify-tag --title "VitrTone $GITHUB_REF_NAME" --generate-notes || true
+          gh release upload "$GITHUB_REF_NAME" dist/* -R "$GITHUB_REPOSITORY" --clobber

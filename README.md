@@ -3,7 +3,7 @@
 [![Build](https://github.com/Real3rr0r303YT/VitrTone/actions/workflows/build.yml/badge.svg)](https://github.com/Real3rr0r303YT/VitrTone/actions/workflows/build.yml)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/3rr0r303YT)
 
-A cross-platform music player with a liquid glass interface: frosted translucent panels, rounded corners, a floating now-playing bar, light and dark themes and smooth animations. One Flutter codebase builds for **Windows**, **Android** and **iOS / iPadOS**.
+A cross-platform music player with a liquid glass interface: frosted translucent panels, rounded corners, a floating now-playing bar, light and dark themes and smooth animations. One Flutter codebase builds for **Windows**, **Linux**, **Android** and **iOS / iPadOS**.
 
 Made by **3rr0r303YT** on TikTok.
 
@@ -44,6 +44,15 @@ Builds are created automatically by GitHub Actions. Get them from the [Releases]
 
 Background audio is enabled (`UIBackgroundModes: audio` in `Info.plist`), so music keeps playing with the screen locked. Imported files can also be managed through the Files app.
 
+### Linux (AppImage)
+
+```bash
+chmod +x VitrTone-linux-x86_64.AppImage
+./VitrTone-linux-x86_64.AppImage
+```
+
+Playback uses your system's libmpv: install `libmpv2` (Debian/Ubuntu), `mpv-libs` (Fedora) or `mpv` (Arch) if it is missing. File import uses `zenity` or `kdialog`.
+
 ## Importing a playlist
 
 - **Link:** in *Playlists*, tap the import button and paste a link like `https://open.spotify.com/playlist/...`. The playlist must be public. Links import up to about 100 songs; for longer playlists use a file.
@@ -52,18 +61,19 @@ Background audio is enabled (`UIBackgroundModes: audio` in `Info.plist`), so mus
 
 ## Build from source
 
-Requirements: [Flutter](https://docs.flutter.dev/get-started/install) (stable channel). Windows builds need Visual Studio with the *Desktop development with C++* workload; iOS builds need macOS with Xcode.
+Requirements: [Flutter](https://docs.flutter.dev/get-started/install) (stable channel). Windows builds need Visual Studio with the *Desktop development with C++* workload; Linux builds need `clang cmake ninja-build pkg-config libgtk-3-dev libmpv-dev`; iOS builds need macOS with Xcode.
 
 ```bash
 flutter pub get
 flutter test
 flutter run                                 # run on a connected device
 flutter build windows --release             # build/windows/x64/runner/Release/
+flutter build linux --release               # build/linux/x64/release/bundle/
 flutter build apk --release                 # build/app/outputs/flutter-apk/
 flutter build ios --release --no-codesign   # build/ios/iphoneos/Runner.app
 ```
 
-To publish a release, push a tag such as `v1.0.0`: the workflow builds all platforms and attaches the files to a GitHub release.
+To publish a release, push a tag such as `v1.0.0`: the workflow builds all platforms and attaches the files to a GitHub release. Each platform uploads as soon as its build is done.
 
 ## Project structure
 
@@ -85,8 +95,8 @@ lib/
     track_tile.dart            song row and playlist picker
 assets/i18n/                   en, de, tr, es, fr translation files
 installer/vitrtone.iss         Windows installer (Inno Setup)
-.github/workflows/build.yml    CI: tests, Windows .exe/.zip, Android .apk/.aab, iOS .ipa, releases
-android/ ios/ windows/         platform projects
+.github/workflows/build.yml    CI: tests, Windows .exe/.zip, Linux AppImage, Android .apk/.aab, iOS .ipa, releases
+android/ ios/ linux/ windows/       platform projects
 test/                          unit tests
 ```
 
