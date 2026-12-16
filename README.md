@@ -33,7 +33,6 @@ Builds are created automatically by GitHub Actions. Get them from the [Releases]
 2. Allow *Install unknown apps* for your browser or file manager when asked.
 3. Open the APK and install it. Allow notifications so the playback controls can appear.
 
-`VitrTone-android.aab` is the App Bundle for store uploads.
 
 ### iOS / iPadOS (unsigned IPA)
 
@@ -95,7 +94,7 @@ lib/
     track_tile.dart            song row and playlist picker
 assets/i18n/                   en, de, tr, es, fr translation files
 installer/vitrtone.iss         Windows installer (Inno Setup)
-.github/workflows/build.yml    CI: tests, Windows .exe/.zip, Linux AppImage, Android .apk/.aab, iOS .ipa, releases
+.github/workflows/build.yml    CI: tests, Windows .exe/.zip, Linux AppImage, Android .apk, iOS .ipa, releases
 android/ ios/ linux/ windows/       platform projects
 test/                          unit tests
 ```
