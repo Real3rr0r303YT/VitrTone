@@ -5,7 +5,7 @@ import '../services/settings.dart';
 import 'glass.dart';
 import 'screens.dart' show bottomInset;
 
-const appVersion = '1.2.3';
+const appVersion = '1.2.4';
 const supportUrl = 'https://buymeacoffee.com/3rr0r303YT';
 const creatorUrl = 'https://www.tiktok.com/@3rr0r303yt';
 
@@ -13,7 +13,11 @@ class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      // The page is built once and kept; it must redraw itself when a setting changes.
+      ListenableBuilder(listenable: Settings.instance, builder: (context, _) => _build(context));
+
+  Widget _build(BuildContext context) {
     final s = Settings.instance;
     Widget section(String title, List<Widget> children) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),

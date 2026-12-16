@@ -212,7 +212,7 @@ class GlassBackground extends StatelessWidget {
                     child: CoverGlow(key: ValueKey(track.id), track: track),
                   ),
                   // Keeps white text readable on bright covers.
-                  ColoredBox(color: dark ? const Color(0x73000000) : const Color(0x8CFFFFFF)),
+                  ColoredBox(color: dark ? const Color(0x59000000) : const Color(0x80FFFFFF)),
                 ],
               ],
             ),
@@ -248,6 +248,14 @@ class _CoverGlowState extends State<CoverGlow> {
     });
   }
 
+  // Saturation 1.7 (luminance-preserving color matrix).
+  static const _saturate = <double>[
+    1.5512, -0.5006, -0.0505, 0, 0, //
+    -0.1488, 1.1994, -0.0505, 0, 0,
+    -0.1488, -0.5006, 1.6495, 0, 0,
+    0, 0, 0, 1, 0,
+  ];
+
   static Future<ui.Image?> _render(Track t) async {
     final uri = t.artUri;
     if (uri == null) return null;
@@ -271,7 +279,10 @@ class _CoverGlowState extends State<CoverGlow> {
       src,
       const Rect.fromLTWH(0, 0, 64, 64),
       const Rect.fromLTWH(-8, -8, 80, 80),
-      Paint()..imageFilter = ui.ImageFilter.blur(sigmaX: 7, sigmaY: 7, tileMode: TileMode.clamp),
+      Paint()
+        ..imageFilter = ui.ImageFilter.blur(sigmaX: 5, sigmaY: 5, tileMode: TileMode.clamp)
+        // Blurring mixes colors to grey; more saturation keeps them vivid like Spotify's.
+        ..colorFilter = const ColorFilter.matrix(_saturate),
     );
     return rec.endRecording().toImage(64, 64);
   }
