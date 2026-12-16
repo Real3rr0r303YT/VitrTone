@@ -111,8 +111,12 @@ class _HomeShellState extends State<HomeShell> {
     super.dispose();
   }
 
+  // HomeShell is const, so a language change must redraw it from here.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ListenableBuilder(listenable: Settings.instance, builder: (context, _) => _build(context));
+
+  Widget _build(BuildContext context) {
     final tabs = [
       (Icons.library_music_rounded, t('library')),
       (Icons.search_rounded, t('search')),
