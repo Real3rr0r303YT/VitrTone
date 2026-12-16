@@ -54,7 +54,12 @@ Playback uses your system's libmpv: install `libmpv2` (Debian/Ubuntu), `mpv-libs
 
 ## Importing a playlist
 
-- **Link:** in *Playlists*, tap the import button and paste a link like `https://open.spotify.com/playlist/...`. The playlist must be public. Links import up to about 100 songs; for longer playlists use a file.
+- **Link:** copy a link, open *Playlists* and tap the import button: a copied link is filled in automatically (or tap the paste icon), then tap *Import link*. Supported:
+  - Spotify playlist or album (`https://open.spotify.com/playlist/...`), up to about 100 songs; every song is matched automatically.
+  - YouTube or YouTube Music playlist (`...?list=...`), imported 1:1.
+  - YouTube or YouTube Music song (`youtu.be/...`, `.../watch?v=...`): pick the playlist to add it to.
+  The playlist must be public; *Liked songs* on YouTube Music are always private, so copy them into a public playlist first.
+- **Search:** you can also paste a YouTube link into the search field to play that song or playlist directly.
 - **CSV:** any CSV with a `Track Name` (or `Title`) column and an `Artist Name(s)` column, e.g. an export from [Exportify](https://exportify.app).
 - **JSON:** the `Playlist1.json` file from your Spotify account data download, or a plain list: `[{"title": "...", "artist": "..."}]`.
 

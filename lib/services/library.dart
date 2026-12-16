@@ -144,6 +144,18 @@ class Library extends ChangeNotifier {
 
   /// Matches every song online and stores the hits in a new playlist.
   /// [onProgress] gets (done, total). Returns (playlist, matched count).
+  /// Saves already resolved online tracks (e.g. a YouTube playlist) as a new playlist.
+  Future<Playlist> importTracks(String name, List<Track> list) async {
+    final p = Playlist(id: _newId(), name: name);
+    for (final t in list) {
+      tracks.putIfAbsent(t.id, () => t);
+      if (!p.trackIds.contains(t.id)) p.trackIds.add(t.id);
+    }
+    playlists.add(p);
+    await _save();
+    return p;
+  }
+
   Future<(Playlist, int)> importSongs(String name, List<SongRef> songs, void Function(int, int) onProgress) async {
     final p = Playlist(id: _newId(), name: name);
     var matched = 0;

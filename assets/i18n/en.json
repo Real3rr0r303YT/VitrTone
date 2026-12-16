@@ -7,11 +7,11 @@
   "importedFiles": "{n} songs imported",
   "noTracks": "Your library is empty. Import MP3, FLAC, WAV, OGG or M4A files to listen offline.",
   "error": "Error",
-  "searchHint": "Search songs, artists, albums…",
+  "searchHint": "Search songs or paste a YouTube link",
   "noResults": "No results",
   "importPlaylist": "Import playlist",
-  "importPlaylistInfo": "Paste a public Spotify playlist link, or pick an exported CSV/JSON file. Every song is searched and matched automatically.",
-  "playlistLinkHint": "https://open.spotify.com/playlist/…",
+  "importPlaylistInfo": "Copy a link and paste it here: a Spotify playlist or album, or a YouTube / YouTube Music song or playlist. You can also pick an exported CSV/JSON file.",
+  "playlistLinkHint": "Spotify or YouTube link",
   "importFromLink": "Import link",
   "importFromFile": "Pick file",
   "importing": "Matching song {n} of {total}…",
@@ -42,5 +42,12 @@
   "about": "About",
   "version": "Version",
   "madeBy": "Made by 3rr0r303YT on TikTok",
-  "support": "Support / Buy Me a Coffee"
+  "support": "Support / Buy Me a Coffee",
+  "paste": "Paste",
+  "loading": "Loading…",
+  "badLink": "That link was not recognised. Copy a Spotify playlist/album link or a YouTube / YouTube Music song or playlist link.",
+  "linkPrivate": "This playlist is private or empty. Make it public and try again. (Liked songs on YouTube Music are always private.)",
+  "importFailed": "Import failed. Check your internet connection and try again.",
+  "searchFailed": "Search failed. Check your internet connection and try again.",
+  "playFailed": "This song could not be loaded and was skipped."
 }

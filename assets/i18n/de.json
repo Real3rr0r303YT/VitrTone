@@ -7,11 +7,11 @@
   "importedFiles": "{n} Songs importiert",
   "noTracks": "Deine Bibliothek ist leer. Importiere MP3-, FLAC-, WAV-, OGG- oder M4A-Dateien, um offline zu hören.",
   "error": "Fehler",
-  "searchHint": "Songs, Künstler, Alben suchen…",
+  "searchHint": "Songs suchen oder YouTube-Link einfügen",
   "noResults": "Keine Ergebnisse",
   "importPlaylist": "Playlist importieren",
-  "importPlaylistInfo": "Füge einen öffentlichen Spotify-Playlist-Link ein oder wähle eine exportierte CSV/JSON-Datei. Jeder Song wird automatisch gesucht und zugeordnet.",
-  "playlistLinkHint": "https://open.spotify.com/playlist/…",
+  "importPlaylistInfo": "Link kopieren und hier einfügen: eine Spotify-Playlist oder ein Album, oder ein YouTube- / YouTube-Music-Song oder eine Playlist. Du kannst auch eine exportierte CSV-/JSON-Datei wählen.",
+  "playlistLinkHint": "Spotify- oder YouTube-Link",
   "importFromLink": "Link importieren",
   "importFromFile": "Datei wählen",
   "importing": "Ordne Song {n} von {total} zu…",
@@ -42,5 +42,12 @@
   "about": "Über",
   "version": "Version",
   "madeBy": "Made by 3rr0r303YT on TikTok",
-  "support": "Unterstützen / Buy Me a Coffee"
+  "support": "Unterstützen / Buy Me a Coffee",
+  "paste": "Einfügen",
+  "loading": "Wird geladen…",
+  "badLink": "Der Link wurde nicht erkannt. Kopiere einen Spotify-Playlist-/Album-Link oder einen YouTube- / YouTube-Music-Song- oder Playlist-Link.",
+  "linkPrivate": "Diese Playlist ist privat oder leer. Stelle sie auf öffentlich und versuche es erneut. (Lieblingssongs bei YouTube Music sind immer privat.)",
+  "importFailed": "Import fehlgeschlagen. Prüfe deine Internetverbindung und versuche es erneut.",
+  "searchFailed": "Suche fehlgeschlagen. Prüfe deine Internetverbindung und versuche es erneut.",
+  "playFailed": "Dieser Song konnte nicht geladen werden und wurde übersprungen."
 }

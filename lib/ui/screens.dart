@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:youtube_explode_dart/youtube_explode_dart.dart' show PlaylistId, VideoId;
 
 import '../models.dart';
 import '../services/library.dart';
@@ -79,7 +81,7 @@ class _SearchScreenState extends State<SearchScreen> {
     try {
       await _online.search(q.trim());
     } catch (e) {
-      _error = '${t('error')}: $e';
+      _error = e is LinkException ? t(e.key) : t('searchFailed');
     }
     if (mounted) setState(() => _loading = false);
   }
@@ -172,7 +174,10 @@ class PlaylistsScreen extends StatelessWidget {
   }
 
   Future<void> _import(BuildContext context) async {
-    final link = TextEditingController();
+    // Prefill with a copied link so importing is just "copy, open, tap Import".
+    final clip = (await Clipboard.getData(Clipboard.kTextPlain))?.text?.trim() ?? '';
+    final link = TextEditingController(text: _isLink(clip) ? clip : '');
+    if (!context.mounted) return;
     final source = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -180,7 +185,19 @@ class PlaylistsScreen extends StatelessWidget {
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(t('importPlaylistInfo')),
           const SizedBox(height: 12),
-          TextField(controller: link, decoration: InputDecoration(hintText: t('playlistLinkHint'))),
+          TextField(
+            controller: link,
+            autofocus: link.text.isEmpty,
+            onSubmitted: (_) => Navigator.pop(ctx, 'link'),
+            decoration: InputDecoration(
+              hintText: t('playlistLinkHint'),
+              suffixIcon: IconButton(
+                tooltip: t('paste'),
+                icon: const Icon(Icons.content_paste_rounded),
+                onPressed: () async => link.text = (await Clipboard.getData(Clipboard.kTextPlain))?.text?.trim() ?? '',
+              ),
+            ),
+          ),
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('cancel'))),
@@ -191,46 +208,81 @@ class PlaylistsScreen extends StatelessWidget {
     );
     if (source == null || !context.mounted) return;
 
-    String? name;
-    List<SongRef> songs;
+    final progress = ValueNotifier(t('loading'));
+    var dialogOpen = false;
+    void showProgress() {
+      dialogOpen = true;
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => AlertDialog(
+          content: Row(children: [
+            const CircularProgressIndicator(),
+            const SizedBox(width: 20),
+            Expanded(child: ValueListenableBuilder(valueListenable: progress, builder: (_, v, _) => Text(v))),
+          ]),
+        ),
+      );
+    }
+
+    void closeProgress() {
+      if (dialogOpen && context.mounted) Navigator.pop(context);
+      dialogOpen = false;
+    }
+
     try {
+      final text = link.text.trim();
+      if (source == 'link' && Online.isYouTubeLink(text)) {
+        final listId = PlaylistId.parsePlaylistId(text);
+        showProgress();
+        if (listId == null || (VideoId.parseVideoId(text) != null && listId.startsWith('RD'))) {
+          // A single song (or an auto-generated mix): let the user pick a playlist for it.
+          final track = await Online.instance.video(VideoId.parseVideoId(text)!);
+          closeProgress();
+          if (context.mounted) await pickPlaylistAndAdd(context, track);
+          return;
+        }
+        final (name, tracks) = await Online.instance.playlist(listId);
+        await Library.instance.importTracks(name, tracks);
+        closeProgress();
+        if (context.mounted) toast(context, t('importedFiles', {'n': tracks.length}));
+        return;
+      }
+
+      String? name;
+      List<SongRef> songs;
       if (source == 'link') {
-        (name, songs) = await PlaylistImport.fromLink(link.text.trim());
+        if (text.isEmpty) throw const LinkException('badLink');
+        showProgress();
+        (name, songs) = await PlaylistImport.fromLink(text);
       } else {
         final files = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['csv', 'json']);
         final path = files.firstOrNull?.path;
         if (path == null) return;
         (name, songs) = PlaylistImport.fromFile(path, await File(path).readAsString());
         name ??= files.first.name.replaceAll(RegExp(r'\.[^.]+$'), '');
+        showProgress();
       }
+      if (songs.isEmpty) throw const LinkException('linkPrivate');
+      final (_, matched) = await Library.instance.importSongs(
+        name,
+        songs,
+        (done, total) => progress.value = t('importing', {'n': done + 1, 'total': total}),
+      );
+      closeProgress();
+      if (context.mounted) toast(context, t('matched', {'n': matched, 'total': songs.length}));
     } catch (e) {
-      if (context.mounted) toast(context, '${t('error')}: $e');
-      return;
+      closeProgress();
+      if (!context.mounted) return;
+      toast(context, switch (e) {
+        LinkException(:final key) => t(key),
+        FormatException() => t('badLink'),
+        _ => t('importFailed'),
+      });
     }
-    if (!context.mounted) return;
-    if (songs.isEmpty) return toast(context, t('noResults'));
-
-    final progress = ValueNotifier('');
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => AlertDialog(
-        content: Row(children: [
-          const CircularProgressIndicator(),
-          const SizedBox(width: 20),
-          Expanded(child: ValueListenableBuilder(valueListenable: progress, builder: (_, v, _) => Text(v))),
-        ]),
-      ),
-    );
-    final (_, matched) = await Library.instance.importSongs(
-      name,
-      songs,
-      (done, total) => progress.value = t('importing', {'n': done + 1, 'total': total}),
-    );
-    if (!context.mounted) return;
-    Navigator.pop(context);
-    toast(context, t('matched', {'n': matched, 'total': songs.length}));
   }
+
+  static bool _isLink(String text) => Online.isYouTubeLink(text) || text.contains('open.spotify.com/');
 }
 
 class PlaylistScreen extends StatelessWidget {

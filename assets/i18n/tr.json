@@ -7,11 +7,11 @@
   "importedFiles": "{n} şarkı içe aktarıldı",
   "noTracks": "Kitaplığın boş. Çevrimdışı dinlemek için MP3, FLAC, WAV, OGG veya M4A dosyalarını içe aktar.",
   "error": "Hata",
-  "searchHint": "Şarkı, sanatçı, albüm ara…",
+  "searchHint": "Şarkı ara veya YouTube bağlantısı yapıştır",
   "noResults": "Sonuç yok",
   "importPlaylist": "Çalma listesi içe aktar",
-  "importPlaylistInfo": "Herkese açık bir Spotify çalma listesi bağlantısı yapıştır veya dışa aktarılmış bir CSV/JSON dosyası seç. Her şarkı otomatik olarak aranır ve eşleştirilir.",
-  "playlistLinkHint": "https://open.spotify.com/playlist/…",
+  "importPlaylistInfo": "Bir bağlantı kopyalayıp buraya yapıştır: Spotify çalma listesi veya albüm, ya da YouTube / YouTube Music şarkı veya çalma listesi. Dışa aktarılmış bir CSV/JSON dosyası da seçebilirsin.",
+  "playlistLinkHint": "Spotify veya YouTube bağlantısı",
   "importFromLink": "Bağlantıyı içe aktar",
   "importFromFile": "Dosya seç",
   "importing": "Şarkı {n} / {total} eşleştiriliyor…",
@@ -42,5 +42,12 @@
   "about": "Hakkında",
   "version": "Sürüm",
   "madeBy": "Made by 3rr0r303YT on TikTok",
-  "support": "Destekle / Buy Me a Coffee"
+  "support": "Destekle / Buy Me a Coffee",
+  "paste": "Yapıştır",
+  "loading": "Yükleniyor…",
+  "badLink": "Bağlantı tanınmadı. Bir Spotify çalma listesi/albüm bağlantısı ya da YouTube / YouTube Music şarkı veya çalma listesi bağlantısı kopyala.",
+  "linkPrivate": "Bu çalma listesi gizli veya boş. Herkese açık yapıp tekrar dene. (YouTube Music'te beğenilen şarkılar her zaman gizlidir.)",
+  "importFailed": "İçe aktarma başarısız. İnternet bağlantını kontrol edip tekrar dene.",
+  "searchFailed": "Arama başarısız. İnternet bağlantını kontrol edip tekrar dene.",
+  "playFailed": "Bu şarkı yüklenemedi ve atlandı."
 }

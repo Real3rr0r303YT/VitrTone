@@ -7,7 +7,7 @@ import '../services/settings.dart';
 import 'glass.dart';
 import 'screens.dart' show bottomInset;
 
-const appVersion = '1.0.0';
+const appVersion = '1.0.1';
 const supportUrl = 'https://buymeacoffee.com/3rr0r303YT';
 const creatorUrl = 'https://www.tiktok.com/@3rr0r303yt';
 

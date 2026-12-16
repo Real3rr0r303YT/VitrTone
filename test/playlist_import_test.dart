@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vitrtone/services/online.dart';
 import 'package:vitrtone/services/playlist_import.dart';
 
 void main() {
@@ -57,5 +58,13 @@ void main() {
     final (name, songs) = PlaylistImport.parseEmbedPage('<script id="__NEXT_DATA__" type="application/json">$data</script>');
     expect(name, 'Mix');
     expect(songs, [(title: 'T1', artist: 'A1')]);
+  });
+
+  test('recognises YouTube and YouTube Music links', () {
+    expect(Online.isYouTubeLink('https://youtu.be/dQw4w9WgXcQ?si=x'), isTrue);
+    expect(Online.isYouTubeLink('https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=RDAMVM'), isTrue);
+    expect(Online.isYouTubeLink('https://music.youtube.com/playlist?list=PL4fGSI1pDJn6puJdseH2Rt9sMvt9E2M4i'), isTrue);
+    expect(Online.isYouTubeLink('Believer123'), isFalse);
+    expect(Online.isYouTubeLink('https://open.spotify.com/playlist/28HB53Z1LnkfAhEyl2b4UU'), isFalse);
   });
 }

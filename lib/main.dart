@@ -1,16 +1,20 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/material.dart';
+import 'package:just_audio/just_audio.dart' show PlayerException;
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 
 import 'services/library.dart';
+import 'services/player.dart';
 import 'services/settings.dart';
 import 'ui/glass.dart';
 import 'ui/now_playing.dart';
 import 'ui/screens.dart';
 import 'ui/settings_screen.dart';
+import 'ui/track_tile.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -74,6 +78,23 @@ class _HomeShellState extends State<HomeShell> {
   int _tab = 0;
 
   static const _pages = [LibraryScreen(), SearchScreen(), PlaylistsScreen(), SettingsScreen()];
+
+  late final StreamSubscription<PlayerException> _playErrors;
+
+  @override
+  void initState() {
+    super.initState();
+    // The player skips a song that fails to load; tell the user why it skipped.
+    _playErrors = Player.instance.audio.errorStream.listen((_) {
+      if (mounted) toast(context, t('playFailed'));
+    });
+  }
+
+  @override
+  void dispose() {
+    _playErrors.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

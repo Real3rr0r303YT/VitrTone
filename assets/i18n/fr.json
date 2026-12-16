@@ -7,11 +7,11 @@
   "importedFiles": "{n} titres importés",
   "noTracks": "Ta bibliothèque est vide. Importe des fichiers MP3, FLAC, WAV, OGG ou M4A pour écouter hors ligne.",
   "error": "Erreur",
-  "searchHint": "Rechercher titres, artistes, albums…",
+  "searchHint": "Cherche des titres ou colle un lien YouTube",
   "noResults": "Aucun résultat",
   "importPlaylist": "Importer une playlist",
-  "importPlaylistInfo": "Colle le lien d'une playlist Spotify publique ou choisis un fichier CSV/JSON exporté. Chaque titre est recherché et associé automatiquement.",
-  "playlistLinkHint": "https://open.spotify.com/playlist/…",
+  "importPlaylistInfo": "Copie un lien et colle-le ici : une playlist ou un album Spotify, ou un titre ou une playlist YouTube / YouTube Music. Tu peux aussi choisir un fichier CSV/JSON exporté.",
+  "playlistLinkHint": "Lien Spotify ou YouTube",
   "importFromLink": "Importer le lien",
   "importFromFile": "Choisir un fichier",
   "importing": "Association du titre {n} sur {total}…",
@@ -42,5 +42,12 @@
   "about": "À propos",
   "version": "Version",
   "madeBy": "Made by 3rr0r303YT on TikTok",
-  "support": "Soutenir / Buy Me a Coffee"
+  "support": "Soutenir / Buy Me a Coffee",
+  "paste": "Coller",
+  "loading": "Chargement…",
+  "badLink": "Lien non reconnu. Copie un lien de playlist/album Spotify ou un lien de titre ou de playlist YouTube / YouTube Music.",
+  "linkPrivate": "Cette playlist est privée ou vide. Rends-la publique et réessaie. (Les titres aimés sur YouTube Music sont toujours privés.)",
+  "importFailed": "L'import a échoué. Vérifie ta connexion internet et réessaie.",
+  "searchFailed": "La recherche a échoué. Vérifie ta connexion internet et réessaie.",
+  "playFailed": "Ce titre n'a pas pu être chargé et a été passé."
 }

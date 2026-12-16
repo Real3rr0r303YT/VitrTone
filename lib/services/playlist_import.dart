@@ -3,17 +3,19 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models.dart';
+import 'online.dart' show LinkException;
 
 /// Reads public streaming-service playlists (by link) and exported CSV/JSON
 /// files into plain title/artist pairs.
 class PlaylistImport {
-  /// Loads a public playlist from its share link through the public embed page.
+  /// Loads a public playlist or album from its share link through the public embed page.
   /// shortcut: the embed page lists at most ~100 tracks; use a CSV export for longer playlists.
   static Future<(String, List<SongRef>)> fromLink(String link) async {
-    final id = RegExp(r'playlist[/:]([A-Za-z0-9]+)').firstMatch(link)?.group(1);
-    if (id == null) throw const FormatException('Not a playlist link');
-    final res = await http.get(Uri.parse('https://open.spotify.com/embed/playlist/$id'),
+    final m = RegExp(r'(playlist|album)[/:]([A-Za-z0-9]+)').firstMatch(link);
+    if (m == null) throw const LinkException('badLink');
+    final res = await http.get(Uri.parse('https://open.spotify.com/embed/${m[1]}/${m[2]}'),
         headers: {'User-Agent': 'Mozilla/5.0'});
+    if (res.statusCode == 404) throw const LinkException('linkPrivate');
     if (res.statusCode != 200) throw Exception('HTTP ${res.statusCode}');
     return parseEmbedPage(res.body);
   }
