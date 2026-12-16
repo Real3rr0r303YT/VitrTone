@@ -67,4 +67,36 @@ void main() {
     expect(Online.isYouTubeLink('Believer123'), isFalse);
     expect(Online.isYouTubeLink('https://open.spotify.com/playlist/28HB53Z1LnkfAhEyl2b4UU'), isFalse);
   });
+
+  test('parses YouTube Music song results and picks the closest version', () {
+    Map<String, Object> row(String id, String title, String meta) => {
+          'musicResponsiveListItemRenderer': {
+            'playlistItemData': {'videoId': id},
+            'flexColumns': [
+              for (final text in [title, meta])
+                {
+                  'musicResponsiveListItemFlexColumnRenderer': {
+                    'text': {
+                      'runs': [
+                        {'text': text},
+                      ],
+                    },
+                  },
+                },
+            ],
+          },
+        };
+    final songs = Online.parseMusicSearch({
+      'contents': [
+        row('slowed00001', '#BrooklynBloodPop! (Slowed & Reverb)', 'SyKo • BBP • 3:15'),
+        row('spedup00001', '#BrooklynBloodPop! (Sped Up)', 'SyKo • BBP • 1:58'),
+      ],
+    });
+    expect(songs.length, 2);
+    expect(songs.first.artist, 'SyKo');
+    expect(songs.first.album, 'BBP');
+    expect(songs.first.durationMs, 195000);
+    final best = Online.bestMatch((title: '#BrooklynBloodPop! - Sped Up Edit', artist: 'SyKo'), songs);
+    expect(best.ytId, 'spedup00001');
+  });
 }

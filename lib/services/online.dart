@@ -1,6 +1,8 @@
 // StreamAudioSource is the only just_audio API for lazily resolved streams.
 // ignore_for_file: experimental_member_use
 
+import 'dart:convert';
+
 import 'package:flutter_js/flutter_js.dart';
 import 'package:http/http.dart' as http;
 import 'package:just_audio/just_audio.dart';
@@ -39,7 +41,7 @@ class Online {
           ? [await video(videoId)]
           : (await playlist(PlaylistId.parsePlaylistId(query.trim())!)).$2;
     } else {
-      results = [for (final v in await _yt.search.search(query)) _track(v)];
+      results = await _searchSongs(query);
     }
     lastQuery = query;
     return lastResults = results;
@@ -78,10 +80,95 @@ class Online {
 
   /// Best match for an imported title/artist pair, or null.
   Future<Track?> match(SongRef ref) async {
-    final videos = await _yt.search.search('${ref.title} ${ref.artist} audio');
-    if (videos.isEmpty) return null;
-    final t = _track(videos.first);
+    final found = await _searchSongs('${ref.title} ${ref.artist}');
+    if (found.isEmpty) return null;
+    final t = bestMatch(ref, found);
     return Track(id: t.id, title: ref.title, artist: ref.artist, ytId: t.ytId, art: t.art, durationMs: t.durationMs);
+  }
+
+  /// Picks the top-5 result whose title shares the most words with the wanted
+  /// title (so "Sped Up" does not match a "Slowed" version) and whose artist matches.
+  static Track bestMatch(SongRef ref, List<Track> found) {
+    Set<String> words(String s) =>
+        s.toLowerCase().split(RegExp(r'[^\p{L}\p{N}]+', unicode: true)).where((w) => w.isNotEmpty).toSet();
+    final want = words(ref.title);
+    final artist = ref.artist.toLowerCase();
+    int score(Track t) {
+      final got = words(t.title);
+      return got.intersection(want).length * 2 -
+          got.difference(want).length -
+          want.difference(got).length +
+          (artist.isNotEmpty && t.artist.toLowerCase().contains(artist) ? 3 : 0);
+    }
+
+    return found.take(5).reduce((a, b) => score(b) > score(a) ? b : a);
+  }
+
+  /// Song search through the YouTube Music app API, which returns official
+  /// songs and, unlike the web results page, is not blocked after a few quick
+  /// searches. Falls back to the regular YouTube search.
+  Future<List<Track>> _searchSongs(String query) async {
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        final res = await _client.post(
+          Uri.parse('https://music.youtube.com/youtubei/v1/search?prettyPrint=false'),
+          headers: {'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0', 'Origin': 'https://music.youtube.com'},
+          body: jsonEncode({
+            'context': {
+              'client': {'clientName': 'WEB_REMIX', 'clientVersion': '1.20241127.01.00', 'hl': 'en'},
+            },
+            'query': query,
+            'params': 'EgWKAQIIAWoKEAoQAxAEEAkQBQ%3D%3D', // filter: songs
+          }),
+        );
+        if (res.statusCode == 200) {
+          final songs = parseMusicSearch(jsonDecode(utf8.decode(res.bodyBytes)));
+          if (songs.isNotEmpty) return songs;
+        }
+      } catch (_) {}
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+    }
+    return [for (final v in await _yt.search.search(query)) _track(v)];
+  }
+
+  static final _client = http.Client();
+
+  /// Songs from a YouTube Music search response (musicResponsiveListItemRenderer rows).
+  static List<Track> parseMusicSearch(Object? json) {
+    final out = <Track>[];
+    void walk(Object? o) {
+      if (o is List) {
+        o.forEach(walk);
+      } else if (o is Map) {
+        final r = o['musicResponsiveListItemRenderer'];
+        if (r is Map) {
+          final id = r['playlistItemData']?['videoId'] as String?;
+          final cols = [
+            for (final c in r['flexColumns'] as List? ?? [])
+              [for (final run in c['musicResponsiveListItemFlexColumnRenderer']?['text']?['runs'] as List? ?? []) run['text'] as String].join(),
+          ];
+          if (id != null && cols.isNotEmpty) {
+            // Second column: "Artist • Album • 2:17"
+            final meta = cols.length > 1 ? cols[1].split(' • ') : <String>[];
+            final dur = meta.isEmpty ? null : RegExp(r'^(\d+):(\d\d)$').firstMatch(meta.last.trim());
+            out.add(Track(
+              id: 'yt:$id',
+              title: cols[0],
+              artist: meta.isEmpty ? '' : meta.first,
+              album: meta.length > 2 ? meta[1] : '',
+              ytId: id,
+              art: 'https://i.ytimg.com/vi/$id/hqdefault.jpg',
+              durationMs: dur == null ? 0 : (int.parse(dur[1]!) * 60 + int.parse(dur[2]!)) * 1000,
+            ));
+          }
+          return;
+        }
+        o.values.forEach(walk);
+      }
+    }
+
+    walk(json);
+    return out;
   }
 
   /// YouTube clients tried in order. The TV/web clients need the embedded JS
