@@ -10,6 +10,7 @@ import 'package:youtube_explode_dart/youtube_explode_dart.dart' show PlaylistId;
 
 import '../models.dart';
 import 'online.dart';
+import 'settings.dart';
 import 'playlist_import.dart';
 
 /// Persistent store for tracks and playlists. Imported audio files are
@@ -119,6 +120,19 @@ class Library extends ChangeNotifier {
     await _deleteFiles(t);
     await _save();
   }
+
+  static const favoritesId = 'favorites';
+
+  /// The built-in "Favorites" playlist, created on first use at the top.
+  Playlist get favorites => playlists.firstWhere((p) => p.id == favoritesId, orElse: () {
+        final p = Playlist(id: favoritesId, name: 'Favorites');
+        playlists.insert(0, p);
+        return p;
+      });
+
+  bool isFavorite(Track t) => playlists.any((p) => p.id == favoritesId && p.trackIds.contains(t.id));
+
+  Future<void> toggleFavorite(Track t) => isFavorite(t) ? removeFromPlaylist(favorites, t) : addToPlaylist(favorites, t);
 
   List<Track> tracksOf(Playlist p) => [for (final id in p.trackIds) ?tracks[id]];
 
@@ -292,3 +306,6 @@ class Library extends ChangeNotifier {
     return (p, matched);
   }
 }
+
+/// Playlist name as shown; the built-in favorites follow the app language.
+String playlistName(Playlist p) => p.id == Library.favoritesId ? t('favorites') : p.name;

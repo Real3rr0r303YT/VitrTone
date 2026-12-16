@@ -5,7 +5,7 @@ import '../services/settings.dart';
 import 'glass.dart';
 import 'screens.dart' show bottomInset;
 
-const appVersion = '1.0.2';
+const appVersion = '1.1.0';
 const supportUrl = 'https://buymeacoffee.com/3rr0r303YT';
 const creatorUrl = 'https://www.tiktok.com/@3rr0r303yt';
 
@@ -38,6 +38,14 @@ class SettingsScreen extends StatelessWidget {
           ],
           selected: {s.themeMode},
           onSelectionChanged: (v) => s.setTheme(v.first),
+        ),
+        const SizedBox(height: 8),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(t('seeThrough')),
+          subtitle: Text(t('seeThroughInfo')),
+          value: s.seeThrough,
+          onChanged: s.setSeeThrough,
         ),
       ]),
       section(t('language'), [

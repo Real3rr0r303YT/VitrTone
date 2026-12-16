@@ -57,5 +57,8 @@
   "downloading": "Descargando {n} de {total}…",
   "refresh": "Actualizar desde el enlace",
   "newSongs": "{n} canciones nuevas añadidas",
-  "upToDate": "Ya está al día"
+  "upToDate": "Ya está al día",
+  "favorites": "Favoritas",
+  "seeThrough": "Transparente",
+  "seeThroughInfo": "La portada difuminada de la canción se ve a través de la app"
 }

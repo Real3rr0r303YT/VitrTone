@@ -57,5 +57,8 @@
   "downloading": "Downloading {n} of {total}…",
   "refresh": "Update from link",
   "newSongs": "{n} new songs added",
-  "upToDate": "Already up to date"
+  "upToDate": "Already up to date",
+  "favorites": "Favorites",
+  "seeThrough": "See-through",
+  "seeThroughInfo": "The blurred cover of the playing song shines through the app"
 }

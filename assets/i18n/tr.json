@@ -57,5 +57,8 @@
   "downloading": "{total} şarkının {n}. indiriliyor…",
   "refresh": "Bağlantıdan güncelle",
   "newSongs": "{n} yeni şarkı eklendi",
-  "upToDate": "Zaten güncel"
+  "upToDate": "Zaten güncel",
+  "favorites": "Favoriler",
+  "seeThrough": "Şeffaf",
+  "seeThroughInfo": "Çalan şarkının bulanık kapağı uygulamanın arkasında parlar"
 }

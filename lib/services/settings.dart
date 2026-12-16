@@ -19,6 +19,9 @@ class Settings extends ChangeNotifier {
 
   late SharedPreferences _prefs;
   ThemeMode themeMode = ThemeMode.system;
+
+  /// The blurred cover of the current song shows through the glass (Spicetify-style).
+  bool seeThrough = true;
   String language = 'en';
   Map<String, String> _strings = {};
   Map<String, String> _fallback = {};
@@ -26,6 +29,7 @@ class Settings extends ChangeNotifier {
   Future<void> load() async {
     _prefs = await SharedPreferences.getInstance();
     themeMode = ThemeMode.values[_prefs.getInt('theme') ?? ThemeMode.system.index];
+    seeThrough = _prefs.getBool('seeThrough') ?? true;
     final system = WidgetsBinding.instance.platformDispatcher.locale.languageCode;
     language = _prefs.getString('lang') ?? (languages.containsKey(system) ? system : 'en');
     _fallback = await _read('en');
@@ -39,6 +43,12 @@ class Settings extends ChangeNotifier {
   Future<void> setTheme(ThemeMode mode) async {
     themeMode = mode;
     await _prefs.setInt('theme', mode.index);
+    notifyListeners();
+  }
+
+  Future<void> setSeeThrough(bool on) async {
+    seeThrough = on;
+    await _prefs.setBool('seeThrough', on);
     notifyListeners();
   }
 

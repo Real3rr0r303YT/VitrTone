@@ -57,5 +57,8 @@
   "downloading": "Téléchargement {n} sur {total}…",
   "refresh": "Mettre à jour depuis le lien",
   "newSongs": "{n} nouveaux titres ajoutés",
-  "upToDate": "Déjà à jour"
+  "upToDate": "Déjà à jour",
+  "favorites": "Favoris",
+  "seeThrough": "Transparent",
+  "seeThroughInfo": "La pochette floutée du titre en cours transparaît dans l'app"
 }

@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 
+import '../services/library.dart';
 import '../services/player.dart';
 import '../services/settings.dart';
 import 'glass.dart';
@@ -294,6 +295,25 @@ class _NowPlayingSheet extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(track.artist, textAlign: TextAlign.center),
+                        ListenableBuilder(
+                          listenable: Library.instance,
+                          builder: (context, _) {
+                            final fav = Library.instance.isFavorite(track);
+                            return IconButton(
+                              tooltip: t('favorites'),
+                              onPressed: () => Library.instance.toggleFavorite(track),
+                              icon: AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 220),
+                                transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+                                child: Icon(
+                                  fav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                                  key: ValueKey(fav),
+                                  color: fav ? const Color(0xFFFF4081) : null,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
                         const SizedBox(height: 16),
                         StreamBuilder<Duration>(
                           stream: audio.positionStream,

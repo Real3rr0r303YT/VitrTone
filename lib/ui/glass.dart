@@ -5,6 +5,8 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../models.dart';
+import '../services/player.dart';
+import '../services/settings.dart';
 
 /// Frosted, translucent panel: the core of the liquid glass look.
 /// [blur] 0 skips the backdrop blur: list rows use that, since dozens of
@@ -24,12 +26,13 @@ class Glass extends StatelessWidget {
     final panel = DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: r,
-        border: Border.all(color: Colors.white.withValues(alpha: dark ? 0.14 : 0.55)),
+        border: Border.all(color: Colors.white.withValues(alpha: dark ? 0.08 : 0.55)),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: dark
-              ? [Colors.white.withValues(alpha: blur > 0 ? 0.12 : 0.10), Colors.white.withValues(alpha: 0.04)]
+              // Smoky dark glass: the blurred cover behind stays visible, white text stays crisp.
+              ? [Colors.black.withValues(alpha: 0.30), Colors.black.withValues(alpha: 0.18)]
               : [Colors.white.withValues(alpha: 0.65), Colors.white.withValues(alpha: 0.30)],
         ),
       ),
@@ -40,7 +43,10 @@ class Glass extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: const Alignment(0, -0.1),
-            colors: [Colors.white.withValues(alpha: dark ? 0.10 : 0.35), Colors.white.withValues(alpha: 0)],
+            colors: [
+              Colors.white.withValues(alpha: dark ? 0.06 : 0.35),
+              Colors.white.withValues(alpha: 0),
+            ],
           ),
         ),
         child: Padding(padding: padding, child: child),
@@ -48,7 +54,12 @@ class Glass extends StatelessWidget {
     );
     return ClipRRect(
       borderRadius: r,
-      child: blur > 0 ? BackdropFilter(filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur), child: panel) : panel,
+      child: blur > 0
+          ? BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+              child: panel,
+            )
+          : panel,
     );
   }
 }
@@ -72,16 +83,16 @@ class _PressableState extends State<Pressable> {
 
   @override
   Widget build(BuildContext context) => Listener(
-        onPointerDown: (_) => _set(true),
-        onPointerUp: (_) => _set(false),
-        onPointerCancel: (_) => _set(false),
-        child: AnimatedScale(
-          scale: _down ? 0.97 : 1,
-          duration: const Duration(milliseconds: 110),
-          curve: Curves.easeOut,
-          child: widget.child,
-        ),
-      );
+    onPointerDown: (_) => _set(true),
+    onPointerUp: (_) => _set(false),
+    onPointerCancel: (_) => _set(false),
+    child: AnimatedScale(
+      scale: _down ? 0.97 : 1,
+      duration: const Duration(milliseconds: 110),
+      curve: Curves.easeOut,
+      child: widget.child,
+    ),
+  );
 }
 
 /// Fades and slides a list row in the first time it appears.
@@ -93,13 +104,16 @@ class FadeIn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: 1),
-        // Rows further down start a moment later; capped so long lists stay fast.
-        duration: Duration(milliseconds: 220 + 25 * index.clamp(0, 10)),
-        curve: Curves.easeOutCubic,
-        builder: (_, v, c) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, 12 * (1 - v)), child: c)),
-        child: child,
-      );
+    tween: Tween(begin: 0, end: 1),
+    // Rows further down start a moment later; capped so long lists stay fast.
+    duration: Duration(milliseconds: 220 + 25 * index.clamp(0, 10)),
+    curve: Curves.easeOutCubic,
+    builder: (_, v, c) => Opacity(
+      opacity: v,
+      child: Transform.translate(offset: Offset(0, 12 * (1 - v)), child: c),
+    ),
+    child: child,
+  );
 }
 
 /// Three bouncing bars marking the song that is playing.
@@ -177,34 +191,91 @@ class _GlassBackgroundState extends State<GlassBackground> with SingleTickerProv
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ListenableBuilder(listenable: Settings.instance, builder: (context, _) => _build(context));
+
+  Widget _build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    return StreamBuilder(
+      stream: Player.instance.audio.sequenceStateStream,
+      builder: (context, _) => Settings.instance.seeThrough && Player.instance.current != null
+          ? _CoverBackdrop(track: Player.instance.current!, dark: dark)
+          : _blobs(dark),
+    );
+  }
+
+  Widget _blobs(bool dark) {
     return AnimatedBuilder(
       animation: _c,
       builder: (context, _) {
         final a = _c.value * 2 * pi;
         Widget blob(Color color, double dx, double dy, double size) => Align(
-              alignment: Alignment(dx, dy),
-              child: Container(
-                width: size,
-                height: size,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
-                ),
-              ),
-            );
+          alignment: Alignment(dx, dy),
+          child: Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
+            ),
+          ),
+        );
         return Container(
           color: dark ? const Color(0xFF0B0B16) : const Color(0xFFEFF1FA),
-          child: Stack(fit: StackFit.expand, children: [
-            blob(const Color(0xFF7C4DFF).withValues(alpha: dark ? 0.55 : 0.35), cos(a) * 0.8, -0.7 + sin(a) * 0.2, 520),
-            blob(const Color(0xFF00BFA5).withValues(alpha: dark ? 0.40 : 0.30), -0.8 + sin(a) * 0.3, 0.3 + cos(a) * 0.4, 460),
-            blob(const Color(0xFFFF4081).withValues(alpha: dark ? 0.35 : 0.25), 0.7 - cos(a) * 0.3, 0.9, 400),
-          ]),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              blob(
+                const Color(0xFF7C4DFF).withValues(alpha: dark ? 0.55 : 0.35),
+                cos(a) * 0.8,
+                -0.7 + sin(a) * 0.2,
+                520,
+              ),
+              blob(
+                const Color(0xFF00BFA5).withValues(alpha: dark ? 0.40 : 0.30),
+                -0.8 + sin(a) * 0.3,
+                0.3 + cos(a) * 0.4,
+                460,
+              ),
+              blob(const Color(0xFFFF4081).withValues(alpha: dark ? 0.35 : 0.25), 0.7 - cos(a) * 0.3, 0.9, 400),
+            ],
+          ),
         );
       },
     );
   }
+}
+
+/// The current song's cover, heavily blurred and dimmed, fills the window
+/// so the glass panels look see-through (like Spicetify's transparent themes).
+class _CoverBackdrop extends StatelessWidget {
+  const _CoverBackdrop({required this.track, required this.dark});
+
+  final Track track;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        ColoredBox(color: dark ? const Color(0xFF0B0B16) : const Color(0xFFEFF1FA)),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 700),
+          child: ImageFiltered(
+            key: ValueKey(track.id),
+            imageFilter: ImageFilter.blur(sigmaX: 60, sigmaY: 60, tileMode: TileMode.mirror),
+            child: FittedBox(
+              fit: BoxFit.cover,
+              clipBehavior: Clip.hardEdge,
+              child: Cover(track: track, size: 400, radius: 0),
+            ),
+          ),
+        ),
+        ColoredBox(color: dark ? const Color(0x80000000) : const Color(0x99FFFFFF)),
+      ],
+    ),
+  );
 }
 
 /// Cover art of a track, with a gradient placeholder.
@@ -219,9 +290,7 @@ class Cover extends StatelessWidget {
   Widget build(BuildContext context) {
     final art = track?.art;
     final placeholder = Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(colors: [Color(0xFF7C4DFF), Color(0xFF00BFA5)]),
-      ),
+      decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF7C4DFF), Color(0xFF00BFA5)])),
       child: Icon(Icons.music_note_rounded, color: Colors.white, size: size * 0.45),
     );
     return ClipRRect(
@@ -231,8 +300,8 @@ class Cover extends StatelessWidget {
         child: art == null
             ? placeholder
             : art.startsWith('http')
-                ? Image.network(art, fit: BoxFit.cover, errorBuilder: (_, _, _) => placeholder)
-                : Image.file(File(art), fit: BoxFit.cover, errorBuilder: (_, _, _) => placeholder),
+            ? Image.network(art, fit: BoxFit.cover, errorBuilder: (_, _, _) => placeholder)
+            : Image.file(File(art), fit: BoxFit.cover, errorBuilder: (_, _, _) => placeholder),
       ),
     );
   }
@@ -247,12 +316,16 @@ class PageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
-        child: Row(children: [
-          Expanded(child: Text(title, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700))),
-          ...actions,
-        ]),
-      );
+    padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(title, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+        ),
+        ...actions,
+      ],
+    ),
+  );
 }
 
 String formatDuration(Duration d) {

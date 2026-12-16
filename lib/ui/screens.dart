@@ -28,33 +28,42 @@ class LibraryScreen extends StatelessWidget {
       listenable: lib,
       builder: (context, _) {
         final tracks = lib.localTracks;
-        return Column(children: [
-          PageHeader(t('library'), actions: [
-            if (tracks.isNotEmpty)
-              IconButton(
-                tooltip: t('shuffle'),
-                icon: const Icon(Icons.shuffle_rounded),
-                onPressed: () => Player.instance.playAll(tracks, shuffle: true),
-              ),
-            FilledButton.tonalIcon(
-              icon: const Icon(Icons.add_rounded),
-              label: Text(t('importMusic')),
-              onPressed: () async {
-                final n = await lib.importFiles();
-                if (context.mounted && n > 0) toast(context, t('importedFiles', {'n': n}));
-              },
-            ),
-          ]),
-          Expanded(
-            child: tracks.isEmpty
-                ? _Empty(icon: Icons.library_music_rounded, text: t('noTracks'))
-                : ListView.builder(
-                    padding: bottomInset,
-                    itemCount: tracks.length,
-                    itemBuilder: (_, i) => TrackTile(index: i, track: tracks[i], onTap: () => Player.instance.playAll(tracks, index: i)),
+        return Column(
+          children: [
+            PageHeader(
+              t('library'),
+              actions: [
+                if (tracks.isNotEmpty)
+                  IconButton(
+                    tooltip: t('shuffle'),
+                    icon: const Icon(Icons.shuffle_rounded),
+                    onPressed: () => Player.instance.playAll(tracks, shuffle: true),
                   ),
-          ),
-        ]);
+                FilledButton.tonalIcon(
+                  icon: const Icon(Icons.add_rounded),
+                  label: Text(t('importMusic')),
+                  onPressed: () async {
+                    final n = await lib.importFiles();
+                    if (context.mounted && n > 0) toast(context, t('importedFiles', {'n': n}));
+                  },
+                ),
+              ],
+            ),
+            Expanded(
+              child: tracks.isEmpty
+                  ? _Empty(icon: Icons.library_music_rounded, text: t('noTracks'))
+                  : ListView.builder(
+                      padding: bottomInset,
+                      itemCount: tracks.length,
+                      itemBuilder: (_, i) => TrackTile(
+                        index: i,
+                        track: tracks[i],
+                        onTap: () => Player.instance.playAll(tracks, index: i),
+                      ),
+                    ),
+            ),
+          ],
+        );
       },
     );
   }
@@ -90,43 +99,52 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final results = _online.lastResults;
-    return Column(children: [
-      PageHeader(t('search')),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: Glass(
-          radius: 20,
-          child: TextField(
-            controller: _c,
-            textInputAction: TextInputAction.search,
-            onSubmitted: _search,
-            decoration: InputDecoration(
-              hintText: t('searchHint'),
-              prefixIcon: const Icon(Icons.search_rounded),
-              border: InputBorder.none,
-              contentPadding: const EdgeInsets.all(16),
+    return Column(
+      children: [
+        PageHeader(t('search')),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Glass(
+            radius: 20,
+            child: TextField(
+              controller: _c,
+              textInputAction: TextInputAction.search,
+              onSubmitted: _search,
+              decoration: InputDecoration(
+                hintText: t('searchHint'),
+                prefixIcon: const Icon(Icons.search_rounded),
+                border: InputBorder.none,
+                contentPadding: const EdgeInsets.all(16),
+              ),
             ),
           ),
         ),
-      ),
-      const SizedBox(height: 8),
-      Expanded(
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 250),
-          child: _loading
-              ? const Center(child: CircularProgressIndicator())
-              : _error != null
-                  ? _Empty(icon: Icons.cloud_off_rounded, text: _error!)
-                  : results.isEmpty
-                      ? _Empty(icon: Icons.travel_explore_rounded, text: _online.lastQuery.isEmpty ? t('searchHint') : t('noResults'))
-                      : ListView.builder(
-                          padding: bottomInset,
-                          itemCount: results.length,
-                          itemBuilder: (_, i) => TrackTile(index: i, track: results[i], onTap: () => Player.instance.playAll(results, index: i)),
-                        ),
+        const SizedBox(height: 8),
+        Expanded(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : _error != null
+                ? _Empty(icon: Icons.cloud_off_rounded, text: _error!)
+                : results.isEmpty
+                ? _Empty(
+                    icon: Icons.travel_explore_rounded,
+                    text: _online.lastQuery.isEmpty ? t('searchHint') : t('noResults'),
+                  )
+                : ListView.builder(
+                    padding: bottomInset,
+                    itemCount: results.length,
+                    itemBuilder: (_, i) => TrackTile(
+                      index: i,
+                      track: results[i],
+                      onTap: () => Player.instance.playAll(results, index: i),
+                    ),
+                  ),
+          ),
         ),
-      ),
-    ]);
+      ],
+    );
   }
 }
 
@@ -138,50 +156,74 @@ class PlaylistsScreen extends StatelessWidget {
     final lib = Library.instance;
     return ListenableBuilder(
       listenable: lib,
-      builder: (context, _) => Column(children: [
-        PageHeader(t('playlists'), actions: [
-          IconButton(tooltip: t('importPlaylist'), icon: const Icon(Icons.download_rounded), onPressed: () => _import(context)),
-          IconButton(
-            tooltip: t('newPlaylist'),
-            icon: const Icon(Icons.add_rounded),
-            onPressed: () async {
-              final name = await askText(context, t('newPlaylist'), t('playlistName'));
-              if (name != null) await lib.createPlaylist(name);
-            },
+      builder: (context, _) => Column(
+        children: [
+          PageHeader(
+            t('playlists'),
+            actions: [
+              IconButton(
+                tooltip: t('importPlaylist'),
+                icon: const Icon(Icons.download_rounded),
+                onPressed: () => _import(context),
+              ),
+              IconButton(
+                tooltip: t('newPlaylist'),
+                icon: const Icon(Icons.add_rounded),
+                onPressed: () async {
+                  final name = await askText(context, t('newPlaylist'), t('playlistName'));
+                  if (name != null) await lib.createPlaylist(name);
+                },
+              ),
+            ],
           ),
-        ]),
-        Expanded(
-          child: lib.playlists.isEmpty
-              ? _Empty(icon: Icons.queue_music_rounded, text: t('noPlaylists'))
-              : ListView(padding: bottomInset, children: [
-                  for (final (i, p) in lib.playlists.indexed)
-                    FadeIn(
-                      index: i,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-                        child: Pressable(
-                          child: Glass(
-                            radius: 18,
-                            blur: 0,
-                            child: ListTile(
-                              leading: Hero(tag: 'pl-${p.id}', child: Cover(track: lib.tracksOf(p).firstOrNull)),
-                              title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                              subtitle: Row(children: [
-                                if (p.offline) ...[
-                                  Icon(Icons.download_done_rounded, size: 14, color: Theme.of(context).colorScheme.primary),
-                                  const SizedBox(width: 4),
-                                ],
-                                Text(t('trackCount', {'n': p.trackIds.length})),
-                              ]),
-                              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PlaylistScreen(playlist: p))),
+          Expanded(
+            child: lib.playlists.isEmpty
+                ? _Empty(icon: Icons.queue_music_rounded, text: t('noPlaylists'))
+                : ListView(
+                    padding: bottomInset,
+                    children: [
+                      for (final (i, p) in lib.playlists.indexed)
+                        FadeIn(
+                          index: i,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+                            child: Pressable(
+                              child: Glass(
+                                radius: 18,
+                                blur: 0,
+                                child: ListTile(
+                                  leading: Hero(
+                                    tag: 'pl-${p.id}',
+                                    child: Cover(track: lib.tracksOf(p).firstOrNull),
+                                  ),
+                                  title: Text(playlistName(p), style: const TextStyle(fontWeight: FontWeight.w600)),
+                                  subtitle: Row(
+                                    children: [
+                                      if (p.offline) ...[
+                                        Icon(
+                                          Icons.download_done_rounded,
+                                          size: 14,
+                                          color: Theme.of(context).colorScheme.primary,
+                                        ),
+                                        const SizedBox(width: 4),
+                                      ],
+                                      Text(t('trackCount', {'n': p.trackIds.length})),
+                                    ],
+                                  ),
+                                  onTap: () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute(builder: (_) => PlaylistScreen(playlist: p)),
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ),
-                ]),
-        ),
-      ]),
+                    ],
+                  ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -194,23 +236,27 @@ class PlaylistsScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(t('importPlaylist')),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(t('importPlaylistInfo')),
-          const SizedBox(height: 12),
-          TextField(
-            controller: link,
-            autofocus: link.text.isEmpty,
-            onSubmitted: (_) => Navigator.pop(ctx, 'link'),
-            decoration: InputDecoration(
-              hintText: t('playlistLinkHint'),
-              suffixIcon: IconButton(
-                tooltip: t('paste'),
-                icon: const Icon(Icons.content_paste_rounded),
-                onPressed: () async => link.text = (await Clipboard.getData(Clipboard.kTextPlain))?.text?.trim() ?? '',
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(t('importPlaylistInfo')),
+            const SizedBox(height: 12),
+            TextField(
+              controller: link,
+              autofocus: link.text.isEmpty,
+              onSubmitted: (_) => Navigator.pop(ctx, 'link'),
+              decoration: InputDecoration(
+                hintText: t('playlistLinkHint'),
+                suffixIcon: IconButton(
+                  tooltip: t('paste'),
+                  icon: const Icon(Icons.content_paste_rounded),
+                  onPressed: () async =>
+                      link.text = (await Clipboard.getData(Clipboard.kTextPlain))?.text?.trim() ?? '',
+                ),
               ),
             ),
-          ),
-        ]),
+          ],
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('cancel'))),
           TextButton(onPressed: () => Navigator.pop(ctx, 'file'), child: Text(t('importFromFile'))),
@@ -228,11 +274,15 @@ class PlaylistsScreen extends StatelessWidget {
         context: context,
         barrierDismissible: false,
         builder: (_) => AlertDialog(
-          content: Row(children: [
-            const CircularProgressIndicator(),
-            const SizedBox(width: 20),
-            Expanded(child: ValueListenableBuilder(valueListenable: progress, builder: (_, v, _) => Text(v))),
-          ]),
+          content: Row(
+            children: [
+              const CircularProgressIndicator(),
+              const SizedBox(width: 20),
+              Expanded(
+                child: ValueListenableBuilder(valueListenable: progress, builder: (_, v, _) => Text(v)),
+              ),
+            ],
+          ),
         ),
       );
     }
@@ -308,115 +358,143 @@ class PlaylistScreen extends StatelessWidget {
     final lib = Library.instance;
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: Stack(children: [
-        const GlassBackground(),
-        SafeArea(
-          child: ListenableBuilder(
-            listenable: lib,
-            builder: (context, _) {
-              final tracks = lib.tracksOf(playlist);
-              final progress = lib.downloads[playlist.id];
-              final scheme = Theme.of(context).colorScheme;
-              return Column(children: [
-                Row(children: [
-                  const BackButton(),
-                  const Spacer(),
-                  if (playlist.source != null)
-                    IconButton(
-                      tooltip: t('refresh'),
-                      icon: const Icon(Icons.sync_rounded),
-                      onPressed: () async {
-                        try {
-                          final n = await lib.sync(playlist);
-                          if (context.mounted) toast(context, n == 0 ? t('upToDate') : t('newSongs', {'n': n}));
-                          await lib.downloadMissing(playlist);
-                        } catch (_) {
-                          if (context.mounted) toast(context, t('importFailed'));
-                        }
-                      },
+      body: Stack(
+        children: [
+          const GlassBackground(),
+          SafeArea(
+            child: ListenableBuilder(
+              listenable: lib,
+              builder: (context, _) {
+                final tracks = lib.tracksOf(playlist);
+                final progress = lib.downloads[playlist.id];
+                final scheme = Theme.of(context).colorScheme;
+                return Column(
+                  children: [
+                    Row(
+                      children: [
+                        const BackButton(),
+                        const Spacer(),
+                        if (playlist.source != null)
+                          IconButton(
+                            tooltip: t('refresh'),
+                            icon: const Icon(Icons.sync_rounded),
+                            onPressed: () async {
+                              try {
+                                final n = await lib.sync(playlist);
+                                if (context.mounted) toast(context, n == 0 ? t('upToDate') : t('newSongs', {'n': n}));
+                                await lib.downloadMissing(playlist);
+                              } catch (_) {
+                                if (context.mounted) toast(context, t('importFailed'));
+                              }
+                            },
+                          ),
+                        if (playlist.id != Library.favoritesId)
+                          IconButton(
+                            tooltip: t('delete'),
+                            icon: const Icon(Icons.delete_outline_rounded),
+                            onPressed: () async {
+                              await lib.deletePlaylist(playlist);
+                              if (context.mounted) Navigator.pop(context);
+                            },
+                          ),
+                      ],
                     ),
-                  IconButton(
-                    tooltip: t('delete'),
-                    icon: const Icon(Icons.delete_outline_rounded),
-                    onPressed: () async {
-                      await lib.deletePlaylist(playlist);
-                      if (context.mounted) Navigator.pop(context);
-                    },
-                  ),
-                ]),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                  child: Row(children: [
-                    Hero(tag: 'pl-${playlist.id}', child: Cover(track: tracks.firstOrNull, size: 104, radius: 20)),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(playlist.name,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-                        const SizedBox(height: 4),
-                        Text(progress != null
-                            ? t('downloading', {'n': progress.$1, 'total': progress.$2})
-                            : playlist.offline
-                                ? '${t('trackCount', {'n': tracks.length})} · ${t('downloaded')}'
-                                : t('trackCount', {'n': tracks.length})),
-                      ]),
-                    ),
-                  ]),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 16, 8),
-                  child: Row(children: [
-                    // Download switch: keeps every song on the device for offline listening.
-                    IconButton(
-                      tooltip: playlist.offline ? t('downloaded') : t('download'),
-                      onPressed: () => lib.setOffline(playlist, !playlist.offline),
-                      icon: progress != null
-                          ? SizedBox.square(
-                              dimension: 24,
-                              child: CircularProgressIndicator(strokeWidth: 2.5, value: progress.$1 / progress.$2),
-                            )
-                          : Icon(
-                              playlist.offline ? Icons.download_done_rounded : Icons.download_for_offline_outlined,
-                              color: playlist.offline ? scheme.primary : null,
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                      child: Row(
+                        children: [
+                          Hero(
+                            tag: 'pl-${playlist.id}',
+                            child: Cover(track: tracks.firstOrNull, size: 104, radius: 20),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  playlistName(playlist),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  progress != null
+                                      ? t('downloading', {'n': progress.$1, 'total': progress.$2})
+                                      : playlist.offline
+                                      ? '${t('trackCount', {'n': tracks.length})} · ${t('downloaded')}'
+                                      : t('trackCount', {'n': tracks.length}),
+                                ),
+                              ],
                             ),
-                    ),
-                    IconButton(
-                      tooltip: t('shuffle'),
-                      icon: const Icon(Icons.shuffle_rounded),
-                      onPressed: tracks.isEmpty ? null : () => Player.instance.playAll(tracks, shuffle: true),
-                    ),
-                    const Spacer(),
-                    Pressable(
-                      child: IconButton.filled(
-                        tooltip: t('play'),
-                        iconSize: 34,
-                        icon: const Icon(Icons.play_arrow_rounded),
-                        onPressed: tracks.isEmpty ? null : () => Player.instance.playAll(tracks),
+                          ),
+                        ],
                       ),
                     ),
-                  ]),
-                ),
-                Expanded(
-                  child: ListView.builder(
-                    padding: const EdgeInsets.only(bottom: 24),
-                    itemCount: tracks.length,
-                    itemBuilder: (_, i) => TrackTile(
-                      index: i,
-                      track: tracks[i],
-                      playlist: playlist,
-                      onTap: () => Player.instance.playAll(tracks, index: i),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 16, 8),
+                      child: Row(
+                        children: [
+                          // Download switch: keeps every song on the device for offline listening.
+                          IconButton(
+                            tooltip: playlist.offline ? t('downloaded') : t('download'),
+                            onPressed: () => lib.setOffline(playlist, !playlist.offline),
+                            icon: progress != null
+                                ? SizedBox.square(
+                                    dimension: 24,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.5,
+                                      value: progress.$1 / progress.$2,
+                                    ),
+                                  )
+                                : Icon(
+                                    playlist.offline
+                                        ? Icons.download_done_rounded
+                                        : Icons.download_for_offline_outlined,
+                                    color: playlist.offline ? scheme.primary : null,
+                                  ),
+                          ),
+                          IconButton(
+                            tooltip: t('shuffle'),
+                            icon: const Icon(Icons.shuffle_rounded),
+                            onPressed: tracks.isEmpty ? null : () => Player.instance.playAll(tracks, shuffle: true),
+                          ),
+                          const Spacer(),
+                          Pressable(
+                            child: IconButton.filled(
+                              tooltip: t('play'),
+                              iconSize: 34,
+                              icon: const Icon(Icons.play_arrow_rounded),
+                              onPressed: tracks.isEmpty ? null : () => Player.instance.playAll(tracks),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ),
-                // Mini player, as on the main screens.
-                const Padding(padding: EdgeInsets.only(bottom: 12), child: NowPlayingBar()),
-              ]);
-            },
+                    Expanded(
+                      child: ListView.builder(
+                        padding: const EdgeInsets.only(bottom: 24),
+                        itemCount: tracks.length,
+                        itemBuilder: (_, i) => TrackTile(
+                          index: i,
+                          track: tracks[i],
+                          playlist: playlist,
+                          onTap: () => Player.instance.playAll(tracks, index: i),
+                        ),
+                      ),
+                    ),
+                    // Mini player, as on the main screens.
+                    const Padding(padding: EdgeInsets.only(bottom: 12), child: NowPlayingBar()),
+                  ],
+                );
+              },
+            ),
           ),
-        ),
-      ]),
+        ],
+      ),
     );
   }
 }
@@ -429,13 +507,16 @@ class _Empty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 64, color: Theme.of(context).colorScheme.primary),
-            const SizedBox(height: 12),
-            Text(text, textAlign: TextAlign.center),
-          ]),
-        ),
-      );
+    child: Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 64, color: Theme.of(context).colorScheme.primary),
+          const SizedBox(height: 12),
+          Text(text, textAlign: TextAlign.center),
+        ],
+      ),
+    ),
+  );
 }

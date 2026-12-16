@@ -126,7 +126,7 @@ Future<void> pickPlaylistAndAdd(BuildContext context, Track track) async {
             for (final p in lib.playlists)
               ListTile(
                 leading: const Icon(Icons.queue_music_rounded),
-                title: Text(p.name),
+                title: Text(playlistName(p)),
                 onTap: () => Navigator.pop(ctx, p),
               ),
           ],

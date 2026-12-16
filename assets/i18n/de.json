@@ -57,5 +57,8 @@
   "downloading": "Lade {n} von {total}…",
   "refresh": "Vom Link aktualisieren",
   "newSongs": "{n} neue Songs hinzugefügt",
-  "upToDate": "Schon aktuell"
+  "upToDate": "Schon aktuell",
+  "favorites": "Lieblingssongs",
+  "seeThrough": "Durchsichtig",
+  "seeThroughInfo": "Das verschwommene Cover des laufenden Songs scheint durch die App"
 }

@@ -3,7 +3,7 @@
 [![Build](https://github.com/Real3rr0r303YT/VitrTone/actions/workflows/build.yml/badge.svg)](https://github.com/Real3rr0r303YT/VitrTone/actions/workflows/build.yml)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/3rr0r303YT)
 
-A cross-platform music player with a liquid glass interface: frosted translucent panels, rounded corners, a floating now-playing bar, light and dark themes and smooth animations. One Flutter codebase builds for **Windows**, **Linux**, **Android** and **iOS / iPadOS**.
+A cross-platform music player with a liquid glass interface: frosted translucent panels, rounded corners, a floating now-playing bar, light and dark themes and smooth animations. One Flutter codebase builds for **Windows**, **macOS**, **Linux**, **Android** and **iOS / iPadOS**.
 
 Made by **3rr0r303YT** on TikTok.
 
@@ -13,6 +13,8 @@ Made by **3rr0r303YT** on TikTok.
 - **Playlists & queue** – create playlists, add local or online songs, reorder and edit the queue.
 - **Playback** – shuffle, repeat (all / one), seek bar, background playback with notification and lock-screen controls (Android, iOS), headphone and media-key controls (Windows).
 - **Sleep timer** – pause the music after 5 to 45 minutes.
+- **Favorites** – tap the heart in the player; your favorites get their own playlist.
+- **See-through look** – the blurred cover of the playing song shines through the glass (can be turned off in Settings).
 - **Offline playlists** – download a playlist with one tap; its songs and covers play without internet.
 - **Online search & streaming** – search songs and stream their audio through public video-platform endpoints (regular audio streams only, no DRM circumvention). Results can be played right away or saved into your playlists.
 - **Playlist import** – import a public Spotify playlist by link, or an exported CSV/JSON file. Every song is searched and matched automatically and saved as a new VitrTone playlist. Songs added to the original playlist later are picked up automatically (and downloaded, if the playlist is offline).
@@ -46,6 +48,10 @@ From version 1.0.1 on, every APK is signed with the same release key, so new ver
 
 Background audio is enabled (`UIBackgroundModes: audio` in `Info.plist`), so music keeps playing with the screen locked. Imported files can also be managed through the Files app.
 
+### macOS
+
+Unzip `VitrTone-macos.zip` and move `vitrtone.app` to *Applications*. The app is not notarized: on first start, right-click it and choose *Open*, or run `xattr -dr com.apple.quarantine /Applications/vitrtone.app`.
+
 ### Linux (AppImage)
 
 ```bash
@@ -68,7 +74,7 @@ Playback uses your system's libmpv: install `libmpv2` (Debian/Ubuntu), `mpv-libs
 
 ## Build from source
 
-Requirements: [Flutter](https://docs.flutter.dev/get-started/install) (stable channel). Windows builds need Visual Studio with the *Desktop development with C++* workload; Linux builds need `clang cmake ninja-build pkg-config libgtk-3-dev libmpv-dev`; iOS builds need macOS with Xcode.
+Requirements: [Flutter](https://docs.flutter.dev/get-started/install) (stable channel). Windows builds need Visual Studio with the *Desktop development with C++* workload; Linux builds need `clang cmake ninja-build pkg-config libgtk-3-dev libmpv-dev`; iOS and macOS builds need a Mac with Xcode.
 
 ```bash
 flutter pub get
@@ -102,8 +108,8 @@ lib/
     track_tile.dart            song row and playlist picker
 assets/i18n/                   en, de, tr, es, fr translation files
 installer/vitrtone.iss         Windows installer (Inno Setup)
-.github/workflows/build.yml    CI: tests, Windows .exe/.zip, Linux AppImage, Android .apk, iOS .ipa, releases
-android/ ios/ linux/ windows/       platform projects
+.github/workflows/build.yml    CI: tests, Windows .exe/.zip, Linux AppImage, Android .apk, iOS .ipa, macOS .zip, releases
+android/ ios/ linux/ macos/ windows/ platform projects
 test/                          unit tests
 ```
 
