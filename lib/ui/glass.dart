@@ -279,7 +279,9 @@ class _CoverGlowState extends State<CoverGlow> {
   @override
   Widget build(BuildContext context) => _image == null
       ? const SizedBox.expand()
-      : RawImage(image: _image, fit: BoxFit.cover, filterQuality: FilterQuality.medium);
+      // Expanded: AnimatedSwitcher lays its children out loosely, which would
+      // leave the 64 px image at 64 px.
+      : SizedBox.expand(child: RawImage(image: _image, fit: BoxFit.cover, filterQuality: FilterQuality.medium));
 }
 
 /// Cover art of a track, with a gradient placeholder.
