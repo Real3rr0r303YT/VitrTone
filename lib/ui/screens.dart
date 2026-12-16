@@ -10,6 +10,7 @@ import '../services/library.dart';
 import '../services/online.dart';
 import '../services/player.dart';
 import '../services/playlist_import.dart';
+import 'now_playing.dart';
 import '../services/settings.dart';
 import 'glass.dart';
 import 'track_tile.dart';
@@ -295,6 +296,9 @@ class PlaylistScreen extends StatelessWidget {
     final lib = Library.instance;
     return Scaffold(
       backgroundColor: Colors.transparent,
+      extendBody: true,
+      // Keeps the mini player visible while browsing a playlist.
+      bottomNavigationBar: const SafeArea(top: false, child: NowPlayingBar()),
       body: Stack(children: [
         const GlassBackground(),
         SafeArea(

@@ -2,10 +2,12 @@
 // ignore_for_file: experimental_member_use
 
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_js/flutter_js.dart';
 import 'package:http/http.dart' as http;
 import 'package:just_audio/just_audio.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:youtube_explode_dart/js_challenge.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
@@ -183,18 +185,32 @@ class Online {
   /// Highest-bitrate audio-only stream; MP4/AAC is preferred because every
   /// platform player (including iOS) can decode it.
   Future<AudioOnlyStreamInfo> audioStream(String videoId) async {
-    Object? last;
+    final errors = <String>[];
     for (final clients in _clients) {
       try {
         final audio = (await _yt.videos.streamsClient.getManifest(videoId, ytClients: clients)).audioOnly;
-        if (audio.isEmpty) continue;
+        if (audio.isEmpty) {
+          errors.add('${clients.first.payload['context']['client']['clientName']}: no audio streams');
+          continue;
+        }
         final mp4 = audio.where((s) => s.container == StreamContainer.mp4);
         return (mp4.isEmpty ? audio : mp4).withHighestBitrate();
       } catch (e) {
-        last = e;
+        errors.add('${clients.first.payload['context']['client']['clientName']}: ${e.toString().split('\n').first}');
       }
     }
-    throw last ?? Exception('No audio stream for $videoId');
+    await log('No stream for $videoId\n  ${errors.join('\n  ')}');
+    throw Exception('No audio stream for $videoId');
+  }
+
+  /// Appends to vitrtone-log.txt in the app data folder, so playback problems
+  /// on a user's device can be diagnosed.
+  static Future<void> log(String message) async {
+    try {
+      final dir = await getApplicationSupportDirectory();
+      await File('${dir.path}${Platform.pathSeparator}vitrtone-log.txt')
+          .writeAsString('${DateTime.now().toIso8601String()} $message\n', mode: FileMode.append);
+    } catch (_) {}
   }
 }
 
@@ -242,6 +258,7 @@ class OnlineAudioSource extends StreamAudioSource {
     final req = http.Request('GET', info.url)..headers['Range'] = 'bytes=$start-${end - 1}';
     final res = await _client.send(req);
     if (res.statusCode >= 400) {
+      await Online.log('Stream request for $videoId failed: ${res.statusCode}');
       _info = null; // URL expired or rejected: resolve again next time.
       throw Exception('Stream request failed (${res.statusCode})');
     }
