@@ -73,27 +73,30 @@ class Track {
 }
 
 class Playlist {
-  Playlist({required this.id, required this.name, List<String>? trackIds, this.source, this.offline = false})
-      : trackIds = trackIds ?? [];
+  Playlist({required this.id, required this.name, List<String>? trackIds, List<String>? sources, this.offline = false})
+      : trackIds = trackIds ?? [],
+        sources = sources ?? [];
 
   final String id;
   String name;
   final List<String> trackIds;
 
-  /// Link the playlist was imported from; it is re-read to pick up new songs.
-  final String? source;
+  /// Links the playlist was imported from (merged playlists have several);
+  /// they are re-read to pick up new songs.
+  final List<String> sources;
 
   /// Whether the songs are kept downloaded for offline playback.
   bool offline;
 
   Map<String, dynamic> toJson() =>
-      {'id': id, 'name': name, 'trackIds': trackIds, 'source': source, 'offline': offline};
+      {'id': id, 'name': name, 'trackIds': trackIds, 'sources': sources, 'offline': offline};
 
   factory Playlist.fromJson(Map<String, dynamic> j) => Playlist(
         id: j['id'] as String,
         name: j['name'] as String,
         trackIds: (j['trackIds'] as List).cast<String>(),
-        source: j['source'] as String?,
+        // 'source' (one link) is how 1.0.2 saved it.
+        sources: j['sources'] is List ? List<String>.from(j['sources'] as List) : [if (j['source'] is String) j['source'] as String],
         offline: j['offline'] as bool? ?? false,
       );
 }

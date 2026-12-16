@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
@@ -244,14 +243,7 @@ class _NowPlayingSheet extends StatelessWidget {
                     child: Opacity(
                       key: ValueKey(track.id),
                       opacity: 0.45,
-                      child: ImageFiltered(
-                        imageFilter: ImageFilter.blur(sigmaX: 60, sigmaY: 60),
-                        child: FittedBox(
-                          fit: BoxFit.cover,
-                          clipBehavior: Clip.hardEdge,
-                          child: Cover(track: track, size: 300, radius: 0),
-                        ),
-                      ),
+                      child: CoverGlow(track: track),
                     ),
                   ),
                 ),

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -138,8 +139,20 @@ class Library extends ChangeNotifier {
 
   Future<Playlist> createPlaylist(String name) async {
     final p = Playlist(id: _newId(), name: name);
-    playlists.add(p);
     await _save();
+    unawaited(downloadMissing(p));
+    return p;
+  }
+
+  Playlist _newPlaylist(String name) {
+    final p = Playlist(id: _newId(), name: name);
+    playlists.add(p);
+    return p;
+  }
+
+  Playlist _target(String name, String? source, Playlist? into) {
+    final p = into ?? _newPlaylist(name);
+    if (source != null && !p.sources.contains(source)) p.sources.add(source);
     return p;
   }
 
@@ -218,16 +231,15 @@ class Library extends ChangeNotifier {
   /// Re-reads [p]'s source link and appends songs that are new there.
   /// Songs already in the playlist are kept as they are. Returns the count added.
   Future<int> sync(Playlist p) async {
-    final src = p.source;
-    if (src == null) return 0;
-    final List<Track> fresh;
-    if (Online.isYouTubeLink(src)) {
-      fresh = (await Online.instance.playlist(PlaylistId.parsePlaylistId(src)!)).$2;
-    } else {
+    final fresh = <Track>[];
+    for (final src in p.sources) {
+      if (Online.isYouTubeLink(src)) {
+        fresh.addAll((await Online.instance.playlist(PlaylistId.parsePlaylistId(src)!)).$2);
+        continue;
+      }
       final (_, refs) = await PlaylistImport.fromLink(src);
       String key(String title, String artist) => '${title.toLowerCase()}|${artist.toLowerCase()}';
       final known = {for (final t in tracksOf(p)) key(t.title, t.artist)};
-      fresh = [];
       for (final r in refs.where((r) => !known.contains(key(r.title, r.artist)))) {
         try {
           final t = await Online.instance.match(r);
@@ -263,6 +275,35 @@ class Library extends ChangeNotifier {
     tracks.putIfAbsent(t.id, () => t);
     if (!p.trackIds.contains(t.id)) p.trackIds.add(t.id);
     await _save();
+    unawaited(downloadMissing(p)); // songs added to an offline playlist get downloaded
+  }
+
+  /// Saves the sound of a TikTok video as a song in the library (it is
+  /// downloaded right away, so it always plays offline).
+  Future<Track> importTikTok(String link) async {
+    final page = await http.get(Uri.parse(link.trim()), headers: PlaylistImport.browser);
+    final s = PlaylistImport.parseTikTok(page.body);
+    if (s == null) throw const LinkException('linkPrivate');
+    final id = 'tt:${s.id}';
+    final known = tracks[id];
+    if (known?.path != null && File(known!.path!).existsSync()) return known;
+    final name = id.replaceAll(':', '_');
+    // The MP3 link is signed and expires, so the sound is stored now.
+    final audio = await http.get(Uri.parse(s.audio), headers: {...PlaylistImport.browser, 'Referer': 'https://www.tiktok.com/'});
+    if (audio.statusCode != 200 || audio.bodyBytes.isEmpty) throw Exception('TikTok audio HTTP ${audio.statusCode}');
+    final path = '${_dir.path}/music/$name.mp3';
+    await File(path).writeAsBytes(audio.bodyBytes);
+    String? art;
+    if (s.cover != null) {
+      try {
+        final r = await http.get(Uri.parse(s.cover!));
+        if (r.statusCode == 200) await File(art = '${_dir.path}/art/$name.jpg').writeAsBytes(r.bodyBytes);
+      } catch (_) {} // the song works without its cover
+    }
+    final t = Track(id: id, title: s.title, artist: s.artist, album: 'TikTok', path: path, art: art);
+    tracks[id] = t;
+    await _save();
+    return t;
   }
 
   Future<void> removeFromPlaylist(Playlist p, Track t) async {
@@ -273,8 +314,9 @@ class Library extends ChangeNotifier {
   /// Matches every song online and stores the hits in a new playlist.
   /// [onProgress] gets (done, total). Returns (playlist, matched count).
   /// Saves already resolved online tracks (e.g. a YouTube playlist) as a new playlist.
-  Future<Playlist> importTracks(String name, List<Track> list, {String? source}) async {
-    final p = Playlist(id: _newId(), name: name, source: source);
+  /// With [into] the songs are merged into that playlist instead of a new one.
+  Future<Playlist> importTracks(String name, List<Track> list, {String? source, Playlist? into}) async {
+    final p = _target(name, source, into);
     for (final t in list) {
       tracks.putIfAbsent(t.id, () => t);
       if (!p.trackIds.contains(t.id)) p.trackIds.add(t.id);
@@ -285,8 +327,8 @@ class Library extends ChangeNotifier {
   }
 
   Future<(Playlist, int)> importSongs(String name, List<SongRef> songs, void Function(int, int) onProgress,
-      {String? source}) async {
-    final p = Playlist(id: _newId(), name: name, source: source);
+      {String? source, Playlist? into}) async {
+    final p = _target(name, source, into);
     var matched = 0;
     for (var i = 0; i < songs.length; i++) {
       onProgress(i, songs.length);
@@ -301,8 +343,8 @@ class Library extends ChangeNotifier {
         debugPrint('No match for ${songs[i]}: $e');
       }
     }
-    playlists.add(p);
     await _save();
+    unawaited(downloadMissing(p));
     return (p, matched);
   }
 }

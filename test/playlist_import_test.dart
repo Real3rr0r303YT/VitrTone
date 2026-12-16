@@ -101,13 +101,20 @@ void main() {
     expect(best.ytId, 'spedup00001');
   });
 
-  test('playlists keep their source link and offline flag; old saves still load', () {
-    final p = Playlist(id: 'p', name: 'Peak', trackIds: ['yt:a'], source: 'https://open.spotify.com/playlist/x', offline: true);
+  test('playlists keep their source links and offline flag; 1.0.2 saves still load', () {
+    final p = Playlist(
+      id: 'p',
+      name: 'Peak',
+      trackIds: ['yt:a'],
+      sources: ['https://open.spotify.com/playlist/x', 'https://youtube.com/playlist?list=PLx'],
+      offline: true,
+    );
     final back = Playlist.fromJson(jsonDecode(jsonEncode(p.toJson())) as Map<String, dynamic>);
-    expect(back.source, p.source);
+    expect(back.sources, p.sources);
     expect(back.offline, isTrue);
-    final old = Playlist.fromJson({'id': 'o', 'name': 'Old', 'trackIds': <String>[]});
-    expect(old.source, isNull);
+    final old = Playlist.fromJson({'id': 'o', 'name': 'Old', 'trackIds': <String>[], 'source': 'https://open.spotify.com/playlist/y'});
+    expect(old.sources, ['https://open.spotify.com/playlist/y']);
+    expect(Playlist.fromJson({'id': 'n', 'name': 'New', 'trackIds': <String>[]}).sources, isEmpty);
     expect(old.offline, isFalse);
 
     const t = Track(id: 'yt:a', title: 'A', ytId: 'a', art: 'https://i.ytimg.com/vi/a/hqdefault.jpg');
@@ -115,5 +122,36 @@ void main() {
     final d = t.copyWith(path: '/music/yt_a.m4a');
     expect(d.isDownloaded, isTrue);
     expect(d.art, t.art);
+  });
+
+  test('song links of other services are recognised', () {
+    for (final l in [
+      'https://www.tiktok.com/@scout2015/video/6718335390845095173',
+      'https://vm.tiktok.com/ZMabc123/',
+      'https://soundcloud.com/forss/flickermood',
+      'https://music.apple.com/us/album/bohemian-rhapsody/1440806041?i=1440806768',
+      'https://music.apple.com/us/song/bohemian-rhapsody/1440806768',
+      'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=x',
+      'https://open.spotify.com/intl-de/track/4uLU6hMCjMI75M1A2tKUQC',
+    ]) {
+      expect(PlaylistImport.isSongLink(l), isTrue, reason: l);
+    }
+    expect(PlaylistImport.isSongLink('https://open.spotify.com/playlist/28HB53Z1LnkfAhEyl2b4UU'), isFalse);
+    expect(PlaylistImport.isSongLink('https://music.apple.com/us/album/a-night-at-the-opera/1440806041'), isFalse);
+    expect(PlaylistImport.isSongLink('bohemian rhapsody'), isFalse);
+  });
+
+  test('TikTok page: the sound is read from the video data', () {
+    // Excerpt of a real video page (2026-12).
+    const html = r'<script>{"itemStruct":{"music":{"id":"6689804660171082501","title":"original sound",'
+        r'"playUrl":"https://v45.tiktokcdn-eu.com/f71e/?mime_type=audio_mpeg&rc=am4%3D",'
+        r'"coverLarge":"https://p16.tiktokcdn-eu.com/c.jpeg","authorName":"tiff","original":true}}}</script>';
+    final s = PlaylistImport.parseTikTok(html)!;
+    expect(s.id, '6689804660171082501');
+    expect(s.title, 'original sound');
+    expect(s.artist, 'tiff');
+    expect(s.audio, 'https://v45.tiktokcdn-eu.com/f71e/?mime_type=audio_mpeg&rc=am4%3D');
+    expect(s.cover, 'https://p16.tiktokcdn-eu.com/c.jpeg');
+    expect(PlaylistImport.parseTikTok('<html>login</html>'), isNull);
   });
 }

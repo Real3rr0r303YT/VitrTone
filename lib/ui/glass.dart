@@ -54,7 +54,9 @@ class Glass extends StatelessWidget {
     );
     return ClipRRect(
       borderRadius: r,
-      child: blur > 0
+      // Android GPUs re-blur every card on every frame while scrolling; the
+      // background is soft already, so the panels stay plain there.
+      child: blur > 0 && !Platform.isAndroid
           ? BackdropFilter(
               filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
               child: panel,
@@ -106,7 +108,7 @@ class FadeIn extends StatelessWidget {
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
     tween: Tween(begin: 0, end: 1),
     // Rows further down start a moment later; capped so long lists stay fast.
-    duration: Duration(milliseconds: 220 + 25 * index.clamp(0, 10)),
+    duration: Duration(milliseconds: 140 + 15 * index.clamp(0, 6)),
     curve: Curves.easeOutCubic,
     builder: (_, v, c) => Opacity(
       opacity: v,
@@ -261,16 +263,8 @@ class _CoverBackdrop extends StatelessWidget {
       children: [
         ColoredBox(color: dark ? const Color(0xFF0B0B16) : const Color(0xFFEFF1FA)),
         AnimatedSwitcher(
-          duration: const Duration(milliseconds: 700),
-          child: ImageFiltered(
-            key: ValueKey(track.id),
-            imageFilter: ImageFilter.blur(sigmaX: 60, sigmaY: 60, tileMode: TileMode.mirror),
-            child: FittedBox(
-              fit: BoxFit.cover,
-              clipBehavior: Clip.hardEdge,
-              child: Cover(track: track, size: 400, radius: 0),
-            ),
-          ),
+          duration: const Duration(milliseconds: 500),
+          child: CoverGlow(key: ValueKey(track.id), track: track),
         ),
         ColoredBox(color: dark ? const Color(0x80000000) : const Color(0x99FFFFFF)),
       ],
@@ -278,7 +272,23 @@ class _CoverBackdrop extends StatelessWidget {
   );
 }
 
+/// The cover blown up from a few pixels: looks heavily blurred, but costs
+/// nothing per frame (a real 60px blur over the whole screen made phones stutter).
+class CoverGlow extends StatelessWidget {
+  const CoverGlow({super.key, required this.track});
+
+  final Track track;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.cover,
+    clipBehavior: Clip.hardEdge,
+    child: Cover(track: track, size: 6, radius: 0),
+  );
+}
+
 /// Cover art of a track, with a gradient placeholder.
+/// The image is decoded at the size shown, not at full resolution.
 class Cover extends StatelessWidget {
   const Cover({super.key, required this.track, this.size = 48, this.radius = 12});
 
@@ -289,9 +299,10 @@ class Cover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final art = track?.art;
+    final px = (size * MediaQuery.devicePixelRatioOf(context)).ceil();
     final placeholder = Container(
       decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF7C4DFF), Color(0xFF00BFA5)])),
-      child: Icon(Icons.music_note_rounded, color: Colors.white, size: size * 0.45),
+      child: size < 24 ? null : Icon(Icons.music_note_rounded, color: Colors.white, size: size * 0.45),
     );
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
@@ -300,8 +311,8 @@ class Cover extends StatelessWidget {
         child: art == null
             ? placeholder
             : art.startsWith('http')
-            ? Image.network(art, fit: BoxFit.cover, errorBuilder: (_, _, _) => placeholder)
-            : Image.file(File(art), fit: BoxFit.cover, errorBuilder: (_, _, _) => placeholder),
+            ? Image.network(art, fit: BoxFit.cover, cacheWidth: px, errorBuilder: (_, _, _) => placeholder)
+            : Image.file(File(art), fit: BoxFit.cover, cacheWidth: px, errorBuilder: (_, _, _) => placeholder),
       ),
     );
   }

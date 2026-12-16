@@ -89,7 +89,13 @@ class _SearchScreenState extends State<SearchScreen> {
       _error = null;
     });
     try {
-      await _online.search(q.trim());
+      if (PlaylistImport.isTikTok(q)) {
+        _online
+          ..lastResults = [await Library.instance.importTikTok(q)]
+          ..lastQuery = q;
+      } else {
+        await _online.search(q.trim());
+      }
     } catch (e) {
       _error = e is LinkException ? t(e.key) : t('searchFailed');
     }
@@ -232,6 +238,7 @@ class PlaylistsScreen extends StatelessWidget {
     final clip = (await Clipboard.getData(Clipboard.kTextPlain))?.text?.trim() ?? '';
     final link = TextEditingController(text: _isLink(clip) ? clip : '');
     if (!context.mounted) return;
+    Playlist? into; // null: a new playlist
     final source = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -240,6 +247,21 @@ class PlaylistsScreen extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(t('importPlaylistInfo')),
+            const SizedBox(height: 12),
+            // Several links into one playlist merge YouTube, Spotify and the rest.
+            StatefulBuilder(
+              builder: (_, set) => DropdownButtonFormField<Playlist?>(
+                initialValue: into,
+                isExpanded: true,
+                decoration: InputDecoration(labelText: t('importInto')),
+                items: [
+                  DropdownMenuItem(value: null, child: Text(t('newPlaylist'))),
+                  for (final p in Library.instance.playlists)
+                    DropdownMenuItem(value: p, child: Text(playlistName(p), overflow: TextOverflow.ellipsis)),
+                ],
+                onChanged: (p) => set(() => into = p),
+              ),
+            ),
             const SizedBox(height: 12),
             TextField(
               controller: link,
@@ -294,6 +316,21 @@ class PlaylistsScreen extends StatelessWidget {
 
     try {
       final text = link.text.trim();
+      if (source == 'link' && PlaylistImport.isSongLink(text)) {
+        // One song from TikTok, SoundCloud, Apple Music or Spotify.
+        showProgress();
+        final track = PlaylistImport.isTikTok(text)
+            ? await Library.instance.importTikTok(text)
+            : (await Online.instance.search(text)).first;
+        closeProgress();
+        if (into != null) {
+          await Library.instance.addToPlaylist(into!, track);
+          if (context.mounted) toast(context, t('addedTo', {'name': playlistName(into!)}));
+        } else if (context.mounted) {
+          await pickPlaylistAndAdd(context, track);
+        }
+        return;
+      }
       if (source == 'link' && Online.isYouTubeLink(text)) {
         final listId = PlaylistId.parsePlaylistId(text);
         showProgress();
@@ -301,11 +338,15 @@ class PlaylistsScreen extends StatelessWidget {
           // A single song (or an auto-generated mix): let the user pick a playlist for it.
           final track = await Online.instance.video(VideoId.parseVideoId(text)!);
           closeProgress();
-          if (context.mounted) await pickPlaylistAndAdd(context, track);
+          if (into != null) {
+            await Library.instance.addToPlaylist(into!, track);
+          } else if (context.mounted) {
+            await pickPlaylistAndAdd(context, track);
+          }
           return;
         }
         final (name, tracks) = await Online.instance.playlist(listId);
-        await Library.instance.importTracks(name, tracks, source: text);
+        await Library.instance.importTracks(name, tracks, source: text, into: into);
         closeProgress();
         if (context.mounted) toast(context, t('importedFiles', {'n': tracks.length}));
         return;
@@ -331,6 +372,7 @@ class PlaylistsScreen extends StatelessWidget {
         songs,
         (done, total) => progress.value = t('importing', {'n': done + 1, 'total': total}),
         source: source == 'link' ? text : null,
+        into: into,
       );
       closeProgress();
       if (context.mounted) toast(context, t('matched', {'n': matched, 'total': songs.length}));
@@ -345,7 +387,10 @@ class PlaylistsScreen extends StatelessWidget {
     }
   }
 
-  static bool _isLink(String text) => Online.isYouTubeLink(text) || text.contains('open.spotify.com/');
+  static bool _isLink(String text) =>
+      Online.isYouTubeLink(text) ||
+      PlaylistImport.isSongLink(text) ||
+      RegExp('open\\.spotify\\.com/|music\\.apple\\.com/').hasMatch(text);
 }
 
 class PlaylistScreen extends StatelessWidget {
@@ -374,7 +419,7 @@ class PlaylistScreen extends StatelessWidget {
                       children: [
                         const BackButton(),
                         const Spacer(),
-                        if (playlist.source != null)
+                        if (playlist.sources.isNotEmpty)
                           IconButton(
                             tooltip: t('refresh'),
                             icon: const Icon(Icons.sync_rounded),

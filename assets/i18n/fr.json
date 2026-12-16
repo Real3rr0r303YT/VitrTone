@@ -7,11 +7,11 @@
   "importedFiles": "{n} titres importés",
   "noTracks": "Ta bibliothèque est vide. Importe des fichiers MP3, FLAC, WAV, OGG ou M4A pour écouter hors ligne.",
   "error": "Erreur",
-  "searchHint": "Cherche des titres ou colle un lien YouTube",
+  "searchHint": "Cherche des titres ou colle un lien (YouTube, TikTok, Spotify, SoundCloud, Apple Music)",
   "noResults": "Aucun résultat",
   "importPlaylist": "Importer une playlist",
-  "importPlaylistInfo": "Copie un lien et colle-le ici : une playlist ou un album Spotify, ou un titre ou une playlist YouTube / YouTube Music. Tu peux aussi choisir un fichier CSV/JSON exporté.",
-  "playlistLinkHint": "Lien Spotify ou YouTube",
+  "importPlaylistInfo": "Colle un lien : playlist ou album Spotify, playlist YouTube, album Apple Music, ou un titre de YouTube, TikTok, SoundCloud, Spotify ou Apple Music. Choisis une playlist existante pour tout fusionner. Tu peux aussi choisir un fichier CSV/JSON exporté.",
+  "playlistLinkHint": "Lien YouTube, Spotify, TikTok, SoundCloud ou Apple Music",
   "importFromLink": "Importer le lien",
   "importFromFile": "Choisir un fichier",
   "importing": "Association du titre {n} sur {total}…",
@@ -60,5 +60,7 @@
   "upToDate": "Déjà à jour",
   "favorites": "Favoris",
   "seeThrough": "Transparent",
-  "seeThroughInfo": "La pochette floutée du titre en cours transparaît dans l'app"
+  "seeThroughInfo": "La pochette floutée du titre en cours transparaît dans l'app",
+  "importInto": "Importer dans",
+  "addedTo": "Ajouté à {name}"
 }

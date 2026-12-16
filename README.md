@@ -17,7 +17,9 @@ Made by **3rr0r303YT** on TikTok.
 - **See-through look** – the blurred cover of the playing song shines through the glass (can be turned off in Settings).
 - **Offline playlists** – download a playlist with one tap; its songs and covers play without internet.
 - **Online search & streaming** – search songs and stream their audio through public video-platform endpoints (regular audio streams only, no DRM circumvention). Results can be played right away or saved into your playlists.
-- **Playlist import** – import a public Spotify playlist by link, or an exported CSV/JSON file. Every song is searched and matched automatically and saved as a new VitrTone playlist. Songs added to the original playlist later are picked up automatically (and downloaded, if the playlist is offline).
+- **Playlist import & merge** – import a public Spotify playlist or album, a YouTube playlist, an Apple Music album, or an exported CSV/JSON file. Every song is matched automatically. Import several links into the same playlist to merge YouTube, Spotify and the rest into one; songs added to any of the originals later are picked up automatically (and downloaded, if the playlist is offline).
+- **Song links from anywhere** – paste a link from TikTok, SoundCloud, Apple Music, Spotify or YouTube into the search or the import dialog: listen right away or add it to any playlist. A TikTok sound is saved straight away, so it always plays offline.
+- **Smooth on fast screens** – uses the full refresh rate of 90/120 Hz phones.
 - **5 languages** – English, German, Turkish, Spanish and French, switchable in Settings.
 - **Themes** – system, light and dark.
 

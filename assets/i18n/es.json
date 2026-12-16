@@ -7,11 +7,11 @@
   "importedFiles": "{n} canciones importadas",
   "noTracks": "Tu biblioteca está vacía. Importa archivos MP3, FLAC, WAV, OGG o M4A para escuchar sin conexión.",
   "error": "Error",
-  "searchHint": "Busca canciones o pega un enlace de YouTube",
+  "searchHint": "Busca canciones o pega un enlace (YouTube, TikTok, Spotify, SoundCloud, Apple Music)",
   "noResults": "Sin resultados",
   "importPlaylist": "Importar lista",
-  "importPlaylistInfo": "Copia un enlace y pégalo aquí: una playlist o álbum de Spotify, o una canción o playlist de YouTube / YouTube Music. También puedes elegir un archivo CSV/JSON exportado.",
-  "playlistLinkHint": "Enlace de Spotify o YouTube",
+  "importPlaylistInfo": "Pega un enlace: lista o álbum de Spotify, lista de YouTube, álbum de Apple Music o una canción de YouTube, TikTok, SoundCloud, Spotify o Apple Music. Elige una lista existente para unirlo todo. También puedes elegir un archivo CSV/JSON exportado.",
+  "playlistLinkHint": "Enlace de YouTube, Spotify, TikTok, SoundCloud o Apple Music",
   "importFromLink": "Importar enlace",
   "importFromFile": "Elegir archivo",
   "importing": "Emparejando canción {n} de {total}…",
@@ -60,5 +60,7 @@
   "upToDate": "Ya está al día",
   "favorites": "Favoritas",
   "seeThrough": "Transparente",
-  "seeThroughInfo": "La portada difuminada de la canción se ve a través de la app"
+  "seeThroughInfo": "La portada difuminada de la canción se ve a través de la app",
+  "importInto": "Importar en",
+  "addedTo": "Añadida a {name}"
 }

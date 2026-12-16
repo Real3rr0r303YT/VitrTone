@@ -7,11 +7,11 @@
   "importedFiles": "{n} şarkı içe aktarıldı",
   "noTracks": "Kitaplığın boş. Çevrimdışı dinlemek için MP3, FLAC, WAV, OGG veya M4A dosyalarını içe aktar.",
   "error": "Hata",
-  "searchHint": "Şarkı ara veya YouTube bağlantısı yapıştır",
+  "searchHint": "Şarkı ara veya bağlantı yapıştır (YouTube, TikTok, Spotify, SoundCloud, Apple Music)",
   "noResults": "Sonuç yok",
   "importPlaylist": "Çalma listesi içe aktar",
-  "importPlaylistInfo": "Bir bağlantı kopyalayıp buraya yapıştır: Spotify çalma listesi veya albüm, ya da YouTube / YouTube Music şarkı veya çalma listesi. Dışa aktarılmış bir CSV/JSON dosyası da seçebilirsin.",
-  "playlistLinkHint": "Spotify veya YouTube bağlantısı",
+  "importPlaylistInfo": "Bir bağlantı yapıştır: Spotify çalma listesi veya albüm, YouTube çalma listesi, Apple Music albümü ya da YouTube, TikTok, SoundCloud, Spotify veya Apple Music'ten bir şarkı. Birleştirmek için mevcut bir listeyi seç. Dışa aktarılmış CSV/JSON dosyası da seçebilirsin.",
+  "playlistLinkHint": "YouTube, Spotify, TikTok, SoundCloud veya Apple Music bağlantısı",
   "importFromLink": "Bağlantıyı içe aktar",
   "importFromFile": "Dosya seç",
   "importing": "Şarkı {n} / {total} eşleştiriliyor…",
@@ -60,5 +60,7 @@
   "upToDate": "Zaten güncel",
   "favorites": "Favoriler",
   "seeThrough": "Şeffaf",
-  "seeThroughInfo": "Çalan şarkının bulanık kapağı uygulamanın arkasında parlar"
+  "seeThroughInfo": "Çalan şarkının bulanık kapağı uygulamanın arkasında parlar",
+  "importInto": "Şuraya aktar",
+  "addedTo": "{name} listesine eklendi"
 }

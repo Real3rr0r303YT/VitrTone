@@ -12,6 +12,7 @@ import 'package:youtube_explode_dart/js_challenge.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
 import '../models.dart';
+import 'playlist_import.dart';
 
 /// A link the user pasted that could not be used.
 class LinkException implements Exception {
@@ -37,7 +38,11 @@ class Online {
   /// song or the playlist's songs instead.
   Future<List<Track>> search(String query) async {
     final List<Track> results;
-    if (isYouTubeLink(query)) {
+    if (PlaylistImport.isSongLink(query) && !PlaylistImport.isTikTok(query)) {
+      final t = await match(await PlaylistImport.songFromLink(query.trim()));
+      if (t == null) throw const LinkException('linkPrivate');
+      results = [t];
+    } else if (isYouTubeLink(query)) {
       final videoId = VideoId.parseVideoId(query.trim());
       results = videoId != null
           ? [await video(videoId)]

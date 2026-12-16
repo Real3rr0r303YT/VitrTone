@@ -7,11 +7,11 @@
   "importedFiles": "{n} songs imported",
   "noTracks": "Your library is empty. Import MP3, FLAC, WAV, OGG or M4A files to listen offline.",
   "error": "Error",
-  "searchHint": "Search songs or paste a YouTube link",
+  "searchHint": "Search songs or paste a link (YouTube, TikTok, Spotify, SoundCloud, Apple Music)",
   "noResults": "No results",
   "importPlaylist": "Import playlist",
-  "importPlaylistInfo": "Copy a link and paste it here: a Spotify playlist or album, or a YouTube / YouTube Music song or playlist. You can also pick an exported CSV/JSON file.",
-  "playlistLinkHint": "Spotify or YouTube link",
+  "importPlaylistInfo": "Paste a link: a Spotify playlist or album, a YouTube playlist, an Apple Music album, or one song from YouTube, TikTok, SoundCloud, Spotify or Apple Music. Pick an existing playlist to merge it in. You can also pick an exported CSV/JSON file.",
+  "playlistLinkHint": "YouTube, Spotify, TikTok, SoundCloud or Apple Music link",
   "importFromLink": "Import link",
   "importFromFile": "Pick file",
   "importing": "Matching song {n} of {total}…",
@@ -60,5 +60,7 @@
   "upToDate": "Already up to date",
   "favorites": "Favorites",
   "seeThrough": "See-through",
-  "seeThroughInfo": "The blurred cover of the playing song shines through the app"
+  "seeThroughInfo": "The blurred cover of the playing song shines through the app",
+  "importInto": "Import into",
+  "addedTo": "Added to {name}"
 }
