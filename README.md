@@ -134,3 +134,9 @@ VitrTone is free software, licensed under the [GNU General Public License v3.0](
 ## Credits
 
 Made by 3rr0r303YT on TikTok.
+
+## License
+
+Copyright (C) 2026 Real3rr0r303YT
+
+Licensed under the GNU General Public License v3.0 (GPLv3). See [LICENSE](LICENSE).
