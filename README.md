@@ -127,6 +127,10 @@ Support link: [https://buymeacoffee.com/3rr0r303YT](https://buymeacoffee.com/3rr
 
 VitrTone is an independent project and is not affiliated with or endorsed by any music or video streaming service. All trademarks belong to their owners. Only stream content you are allowed to access, and respect the terms of the services you use.
 
+## License
+
+VitrTone is free software, licensed under the [GNU General Public License v3.0](LICENSE). You may use, study, share and change it; if you distribute a changed version, it must stay under the GPL-3.0 with its source code available.
+
 ## Credits
 
 Made by 3rr0r303YT on TikTok.
