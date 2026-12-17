@@ -9,6 +9,21 @@ import 'package:just_audio_background/just_audio_background.dart';
 import '../models.dart';
 import 'online.dart';
 
+/// Playback speeds the speed button cycles through.
+const playbackSpeeds = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
+
+/// The speed after [current]; wraps around, and an unknown speed goes back to 1×.
+double nextSpeed(double current) {
+  final i = playbackSpeeds.indexWhere((s) => (s - current).abs() < 0.01);
+  return i < 0 ? 1.0 : playbackSpeeds[(i + 1) % playbackSpeeds.length];
+}
+
+/// "1×", "0.75×", "1.5×".
+String speedLabel(double speed) {
+  final s = speed.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+  return '$s×';
+}
+
 /// The single app-wide audio player with its queue.
 /// Lock-screen and notification controls come from just_audio_background
 /// on Android and iOS.
@@ -32,6 +47,9 @@ class Player {
       });
     }
   }
+
+  /// Steps to the next playback speed (kept across songs until changed).
+  Future<void> cycleSpeed() => audio.setSpeed(nextSpeed(audio.speed));
 
   /// Tracks in queue order, parallel to the player's sequence.
   final List<Track> queue = [];

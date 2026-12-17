@@ -13,6 +13,7 @@ Made by **3rr0r303YT** on TikTok.
 - **Playlists & queue** – create playlists, add local or online songs, reorder and edit the queue.
 - **Playback** – shuffle, repeat (all / one), seek bar, background playback with notification and lock-screen controls (Android, iOS), headphone and media-key controls (Windows).
 - **Sleep timer** – pause the music after 5 to 45 minutes.
+- **Playback speed** – tap the speed button in the player to cycle 0.5× · 0.75× · 1× · 1.25× · 1.5× · 2× (handy for podcasts and audiobooks).
 - **Favorites** – tap the heart in the player; your favorites get their own playlist.
 - **See-through look** – the blurred cover of the playing song shines through the glass (can be turned off in Settings).
 - **Offline playlists** – download a playlist with one tap; its songs and covers play without internet.

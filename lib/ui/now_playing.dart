@@ -374,6 +374,15 @@ class _NowPlayingSheet extends StatelessWidget {
                               onPressed: () => _showQueue(context),
                             ),
                             const _SleepButton(),
+                            StreamBuilder<double>(
+                              stream: _player.audio.speedStream,
+                              initialData: _player.audio.speed,
+                              builder: (context, s) => TextButton.icon(
+                                icon: const Icon(Icons.speed_rounded),
+                                label: Text(speedLabel(s.data ?? 1.0)),
+                                onPressed: _player.cycleSpeed,
+                              ),
+                            ),
                             TextButton.icon(
                               icon: const Icon(Icons.playlist_add_rounded),
                               label: Text(t('addToPlaylist')),
